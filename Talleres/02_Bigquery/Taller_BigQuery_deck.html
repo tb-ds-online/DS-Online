@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taller · BigQuery: SQL a escala</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#FAF9F8;--panel:#FFFFFF;--ink:#121212;--muted:#5D5758;--line:#E3DEDD;--soft:#F2EEED;
+  --red:#E0202D;--red-soft:#FDE8EA;--on-red:#FFFFFF;--code:#17181C;--code-fg:#F2EFEE;--cover:#121212;--on-cover:#F5F2F1;
+  --kw:#FF7B85;--str:#F3C98B;--com:#8E9199;--fn:#8FCBFF;--ok:#14733F;--ok-soft:#E2F4EA;--warn:#8A5A00;--warn-soft:#FBF0D5;
+  --display:"Archivo","Arial Black",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141315;--panel:#1E1C1F;--ink:#F4F1F0;--muted:#B3ACAD;--line:#353134;--soft:#28252A;
+  --red:#FF5A66;--red-soft:#3A1B20;--on-red:#121212;--code:#0E0E11;--cover:#0C0C0E;
+  --ok:#6BD79B;--ok-soft:#183126;--warn:#F0C566;--warn-soft:#352A12;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141315;--panel:#1E1C1F;--ink:#F4F1F0;--muted:#B3ACAD;--line:#353134;--soft:#28252A;
+  --red:#FF5A66;--red-soft:#3A1B20;--on-red:#121212;--code:#0E0E11;--cover:#0C0C0E;
+  --ok:#6BD79B;--ok-soft:#183126;--warn:#F0C566;--warn-soft:#352A12;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:400 19px/1.5 var(--body);overflow:hidden}
+code{font-family:var(--mono);font-size:.85em}
+:not(pre)>code{background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+.bar{height:48px;display:flex;align-items:center;gap:14px;background:var(--panel);border-bottom:1px solid var(--line);padding:0 18px;font-size:14px}
+.bar b{font:900 14px var(--display);letter-spacing:.02em;white-space:nowrap}
+.bar .sec{color:var(--red);font-weight:700;white-space:nowrap}
+.bar .ttl{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.bar .pos{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;height:30px;padding:0 10px;font:600 13px var(--body);cursor:pointer}
+.progress{height:4px;background:var(--line)}.progress i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.deck{height:calc(100% - 52px - 56px);position:relative}
+.slide{display:none;height:100%;overflow:auto}
+.slide.on{display:flex}
+.inner{margin:auto;width:min(1120px,100%);padding:36px 44px}
+.inner.center{text-align:center}
+.foot{height:56px;display:flex;align-items:center;justify-content:center;gap:10px;border-top:1px solid var(--line);background:var(--panel)}
+.foot button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;height:36px;min-width:44px;padding:0 14px;font:700 15px var(--body);cursor:pointer}
+.foot button:hover{border-color:var(--red)}
+.foot select{height:36px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:600 14px var(--body);max-width:320px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+
+.eyebrow{font:700 13px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:10px}
+h1,h2,h3{font-family:var(--display);line-height:1.08;margin:0 0 .45em;text-wrap:balance}
+h1{font-size:clamp(44px,7vw,82px);font-weight:900;letter-spacing:-.02em}
+h2{font-size:clamp(28px,3.6vw,42px);font-weight:900;letter-spacing:-.01em}
+h3{font-size:21px;font-weight:700}
+.lead{font-size:23px;color:var(--muted);max-width:780px}
+.center .lead{margin-left:auto;margin-right:auto}
+p{margin:0 0 .7em}
+.red{color:var(--red)}
+
+.cover{background:var(--cover);color:var(--on-cover)}
+.cover .lead{color:#BDB6B7}
+.cover h1{color:var(--on-cover)}
+.divider .num{font:900 120px/1 var(--display);color:var(--red);margin-bottom:8px}
+
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.grid2>*,.grid3>*{min-width:0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.tile .k{font:900 14px var(--display);color:var(--red);letter-spacing:.06em;margin-bottom:4px}
+.tile p:last-child{margin-bottom:0}
+.tile.ink{background:var(--cover);color:var(--on-cover);border-color:var(--cover)}
+.tile.ink p{color:#CFC8C9}
+.note{background:var(--red-soft);border-left:4px solid var(--red);border-radius:8px;padding:12px 16px;margin-top:16px;font-size:17px}
+.note.ok{background:var(--ok-soft);border-color:var(--ok)}
+.ask{display:inline-block;background:var(--red);color:var(--on-red);font:700 12px var(--body);letter-spacing:.1em;text-transform:uppercase;padding:3px 10px;border-radius:4px;margin-bottom:8px}
+ul.clean{margin:0;padding-left:20px}
+ul.clean li{margin:6px 0}
+
+.code{background:var(--code);color:var(--code-fg);border-radius:10px;margin:8px 0 12px}
+.code pre{margin:0;padding:14px 18px;overflow-x:auto;font:400 15px/1.6 var(--mono);white-space:pre}
+.kw{color:var(--kw)}.str{color:var(--str)}.com{color:var(--com)}.fn{color:var(--fn)}
+
+table{border-collapse:collapse;width:100%;font-size:17px;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 13px var(--body);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+/* flujo */
+.flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap;margin:18px 0}
+.flow .node{flex:1;min-width:150px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+.flow .node b{display:block;font:700 17px var(--display);margin-bottom:4px}
+.flow .node span{font-size:15px;color:var(--muted)}
+.flow .node.hl{border:2px solid var(--red)}
+.flow .arr{align-self:center;font:900 24px var(--display);color:var(--red)}
+
+/* columnas */
+.cols-demo{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin:14px 0}
+.colb{border:1px solid var(--line);border-radius:8px;background:var(--panel);cursor:pointer;padding:8px 4px;text-align:center;font:600 13px var(--mono);color:var(--ink);transition:background .15s}
+.colb .bars{display:flex;flex-direction:column;gap:3px;margin-top:8px}
+.colb .bars i{display:block;height:9px;border-radius:2px;background:var(--line)}
+.colb.on{border-color:var(--red);background:var(--red-soft)}
+.colb.on .bars i{background:var(--red)}
+.meter{display:flex;align-items:center;gap:14px;margin-top:10px}
+.meter .track{flex:1;height:16px;border-radius:8px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
+.meter .track i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.meter b{font:900 22px var(--display);min-width:120px;text-align:right;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 12px;margin:4px 6px 0 0;font:600 14px var(--body);background:var(--panel);cursor:pointer;color:var(--ink)}
+.chip.on{border-color:var(--red);color:var(--red)}
+
+/* jerarquía */
+.tree{font:500 18px var(--mono);line-height:2}
+.tree .p{color:var(--red);font-weight:600}
+
+@media (max-width:820px){
+  .grid2,.grid3{grid-template-columns:1fr}
+  .cols-demo{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .inner{padding:24px 20px}
+  .divider .num{font-size:80px}
+  .bar .ttl{display:none}
+  table{display:block;overflow-x:auto}
+  .flow .arr{display:none}
+  .flow .node{min-width:0;flex-basis:100%}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+  <b>BIGQUERY</b><span class="sec" id="sec"></span><span class="ttl" id="ttl"></span>
+  <span class="pos" id="pos"></span>
+  <button type="button" id="theme" aria-label="Cambiar tema">◐</button>
+</header>
+<div class="progress"><i id="prog"></i></div>
+
+<main class="deck" id="deck">
+
+<!-- 1 · Portada -->
+<section class="slide cover" data-section="Inicio" data-title="Portada">
+  <div class="inner">
+    <div class="eyebrow">Sprint 06 · Taller</div>
+    <h1>BigQuery:<br>SQL a escala</h1>
+    <p class="lead">El mismo SQL que ya sabéis, en un warehouse en la nube. Hoy lo consultamos sin gastar de más y montamos uno propio.</p>
+  </div>
+</section>
+
+<!-- 2 · Agenda -->
+<section class="slide" data-section="Inicio" data-title="Teoría y práctica">
+  <div class="inner">
+    <h2>Teoría y práctica</h2>
+    <div class="grid2">
+      <div class="tile"><div class="k">01 · CONSULTAR</div><p>Un dataset público de una tienda online, desde la consola y desde Python, mirando siempre el coste.</p></div>
+      <div class="tile"><div class="k">02 · CONSTRUIR</div><p>Nuestro propio warehouse: dataset, tablas con claves, carga comprobada, una vista para negocio y acceso para el equipo.</p></div>
+    </div>
+    <div class="note">Todo el taller se hace en <code>Taller_BigQuery.ipynb</code>. Para seguirlo, una cuenta personal de Gmail.</div>
+  </div>
+</section>
+
+<!-- 5 · App vs warehouse -->
+<section class="slide" data-section="Marco" data-title="Base de datos frente a warehouse">
+  <div class="inner">
+    <div class="eyebrow">Repaso</div>
+    <h2>Dos bases de datos, dos trabajos distintos</h2>
+    <table>
+      <tr><th></th><th>Base de datos de la aplicación</th><th>Data warehouse</th></tr>
+      <tr><td><b>Para qué</b></td><td>Registrar operaciones: un pedido, un alta</td><td>Analizar: ventas por mes, por categoría</td></tr>
+      <tr><td><b>Consultas típicas</b></td><td>Muchas, pequeñas y rápidas</td><td>Pocas, grandes, sobre millones de filas</td></tr>
+      <tr><td><b>Diseño</b></td><td>Normalizado: cada dato en un solo sitio</td><td>Preparado para consultar: tablas anchas, con menos JOINs</td></tr>
+      <tr><td><b>Cómo guarda</b></td><td>Por filas</td><td>Por columnas</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 6 · Columnas (widget) -->
+<section class="slide" data-section="Marco" data-title="Qué se paga en BigQuery">
+  <div class="inner">
+    <div class="eyebrow">El coste</div>
+    <h2>Se paga por columnas leídas, no por filas devueltas</h2>
+    <p>BigQuery guarda los datos por columnas y solo lee las que pide la consulta. Pulsa cada consulta y mira cuánto leería.</p>
+    <div class="cols-demo" id="cols"></div>
+    <div class="meter"><div class="track"><i id="meterbar"></i></div><b id="meterval">0 MB</b></div>
+    <div style="margin-top:10px">
+      <span class="chip" data-q="all">SELECT *</span>
+      <span class="chip" data-q="limit">SELECT * … LIMIT 10</span>
+      <span class="chip" data-q="status">SELECT status, COUNT(*)</span>
+      <span class="chip" data-q="price">SELECT order_id, sale_price</span>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="note" style="margin-top:0"><span class="ask">Pregunta</span><br><code>SELECT * … LIMIT 10</code> devuelve 10 filas. ¿Por qué lee lo mismo que <code>SELECT *</code>?</div>
+      <div class="note ok" style="margin-top:0"><b>Regla de oro:</b> mirar cuánto va a leer antes de ejecutar. En la consola sale arriba a la derecha y desde Python con un <i>dry run</i>, gratis.</div>
+    </div>
+    <p style="margin-top:10px;color:var(--muted);font-size:15px">Tabla de pedidos con tamaños de ejemplo. Los reales los veréis en <code>thelook_ecommerce</code>.</p>
+  </div>
+</section>
+
+<!-- 8 · Jerarquía -->
+<section class="slide" data-section="Marco" data-title="Proyecto, dataset y tabla">
+  <div class="inner">
+    <div class="eyebrow">Para orientarse</div>
+    <h2>Proyecto, dataset y tabla</h2>
+    <div class="grid2">
+      <div class="tile tree">
+        <div><span class="p">proyecto</span> · bigquery-public-data</div>
+        <div>└─ <b>dataset</b> · thelook_ecommerce</div>
+        <div>&nbsp;&nbsp;&nbsp;├─ tabla · order_items</div>
+        <div>&nbsp;&nbsp;&nbsp;├─ tabla · products</div>
+        <div>&nbsp;&nbsp;&nbsp;└─ tabla · users</div>
+      </div>
+      <div>
+        <ul class="clean">
+          <li><b>Proyecto:</b> donde se factura y se dan permisos. El vuestro es el del Sandbox: gratis, sin tarjeta, con 1 TB de consultas al mes.</li>
+          <li><b>Dataset:</b> agrupa tablas y vistas, como un esquema. Tiene una región (<code>EU</code>, <code>US</code>…).</li>
+          <li><b>Tabla o vista:</b> donde están los datos.</li>
+          <li><code>thelook_ecommerce</code> es el dataset público que vamos a consultar: una tienda de ropa online con datos sintéticos.</li>
+        </ul>
+        <div class="code"><pre><span class="kw">SELECT</span> status
+<span class="kw">FROM</span> <span class="str">`bigquery-public-data.thelook_ecommerce.order_items`</span></pre></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Divider Consultar -->
+<section class="slide divider" data-section="01 · Consultar" data-title="Consultar">
+  <div class="inner center">
+    <div class="num">01</div>
+    <h1>Consultar</h1>
+    <p class="lead">Una tienda online con millones de filas. Al notebook: secciones 0 a 3.</p>
+  </div>
+</section>
+
+<!-- Qué mirar al consultar -->
+<section class="slide" data-section="01 · Consultar" data-title="Qué mirar al consultar">
+  <div class="inner">
+    <div class="eyebrow">01 · Consultar</div>
+    <h2>Tres hábitos que vais a practicar</h2>
+    <div class="grid3">
+      <div class="tile"><div class="k">ANTES</div><h3>Estimar</h3><p>Leer cuánto va a procesar la consulta antes de pulsar Run. En la consola y con <code>coste()</code>.</p></div>
+      <div class="tile"><div class="k">DURANTE</div><h3>Pedir poco</h3><p>Solo las columnas necesarias. Para curiosear, Preview, que es gratis.</p></div>
+      <div class="tile"><div class="k">DESPUÉS</div><h3>Agregar arriba</h3><p>Que BigQuery haga el <code>GROUP BY</code> y a pandas llegue solo el resultado.</p></div>
+    </div>
+    <div class="note"><span class="ask">Pregunta</span><br>¿Qué pasaría en la factura de una empresa si cada analista lanzara un <code>SELECT *</code> sobre una tabla de 2 TB cada mañana?</div>
+  </div>
+</section>
+
+<!-- Divider Construir -->
+<section class="slide divider" data-section="02 · Construir" data-title="Construir">
+  <div class="inner center">
+    <div class="num">02</div>
+    <h1>Construir</h1>
+    <p class="lead">De consultar datos de otros a montar los nuestros. Al notebook: sección 4.</p>
+  </div>
+</section>
+
+<!-- Normalizar y desnormalizar -->
+<section class="slide" data-section="02 · Construir" data-title="Normalizar y desnormalizar">
+  <div class="inner">
+    <div class="eyebrow">02 · Construir</div>
+    <h2>En la aplicación se normaliza; en el warehouse, no</h2>
+    <div class="grid2">
+      <div class="tile">
+        <div class="k">APLICACIÓN</div>
+        <div class="flow" style="margin:8px 0">
+          <div class="node" style="min-width:0"><b>socios</b></div><div class="node hl" style="min-width:0"><b>prestamos</b></div><div class="node" style="min-width:0"><b>libros</b></div>
+        </div>
+        <p>Cada dato en un solo sitio. Registrar un préstamo es rápido y no hay datos contradictorios.</p>
+      </div>
+      <div class="tile">
+        <div class="k">WAREHOUSE</div>
+        <div class="flow" style="margin:8px 0">
+          <div class="node hl" style="flex:3"><b>vw_prestamos_detalle</b><span>préstamo + socio + ciudad + título + género</span></div>
+        </div>
+        <p>Una vista ancha: quien analiza no necesita saber qué tabla se une con cuál.</p>
+      </div>
+    </div>
+    <div class="note">Es la Parte II frente a la Parte III del Team Challenge: diseñáis Shoppy normalizado y en BigQuery lo servís desnormalizado.</div>
+  </div>
+</section>
+
+<!-- Tipos y claves -->
+<section class="slide" data-section="02 · Construir" data-title="Tipos estrictos y claves NOT ENFORCED">
+  <div class="inner">
+    <div class="eyebrow">02 · Construir</div>
+    <h2>Tipos estrictos, claves que no se comprueban</h2>
+    <div class="grid2">
+      <div>
+        <table>
+          <tr><th>SQLite</th><th>BigQuery</th></tr>
+          <tr><td><code>INTEGER</code></td><td><code>INT64</code></td></tr>
+          <tr><td><code>TEXT</code></td><td><code>STRING</code></td></tr>
+          <tr><td><code>NUMERIC</code> (importes)</td><td><code>NUMERIC</code></td></tr>
+          <tr><td>Texto <code>AAAA-MM-DD</code></td><td><code>DATE</code></td></tr>
+        </table>
+      </div>
+      <div>
+        <ul class="clean">
+          <li>BigQuery no adivina tipos al cargar en una tabla existente: los datos tienen que llegar con el tipo correcto.</li>
+          <li><code>PRIMARY KEY</code> y <code>FOREIGN KEY</code> se declaran con <code>NOT ENFORCED</code>: documentan el modelo, pero no impiden un duplicado ni una foránea huérfana.</li>
+          <li>Por eso, después de cada carga: <b>cuadre de filas</b> y <b>tests de calidad</b>.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="note"><span class="ask">Opiniones</span><br>Si las claves no se comprueban, ¿para qué declararlas?</div>
+  </div>
+</section>
+
+<!-- 17 · IAM -->
+<section class="slide" data-section="02 · Construir" data-title="Acceso para el equipo">
+  <div class="inner">
+    <div class="eyebrow">02 · Construir</div>
+    <h2>Un proyecto, todo el equipo: IAM</h2>
+    <p>Cada persona entra con su cuenta y solo puede hacer lo que le permiten sus roles. El paso a paso está en el notebook.</p>
+    <table>
+      <tr><th>Quién</th><th>Roles</th><th>Puede</th></tr>
+      <tr><td>Quien trabaja en el proyecto</td><td><code>BigQuery User</code> + <code>BigQuery Data Editor</code></td><td>Lanzar consultas, crear tablas y vistas</td></tr>
+      <tr><td>Quien solo revisa</td><td><code>BigQuery Data Viewer</code> + <code>BigQuery Job User</code></td><td>Ver datos y lanzar consultas, sin modificar nada</td></tr>
+    </table>
+    <div class="note ok">Principio de <b>mínimo privilegio</b>: a nadie se le da más acceso del que necesita.</div>
+  </div>
+</section>
+
+<!-- 18 · IA -->
+<section class="slide" data-section="Cierre" data-title="Uso de IA">
+  <div class="inner">
+    <div class="eyebrow">Uso de IA</div>
+    <h2>IA para el dialecto, vosotros para validar</h2>
+    <div class="grid2">
+      <div class="tile"><div class="k">ÚTIL PARA</div><ul class="clean"><li>Traducir una consulta de SQLite a BigQuery.</li><li>Explicar un error del dialecto.</li><li>Proponer una función de ventana.</li></ul></div>
+      <div class="tile"><div class="k">ANTES DE FIARSE</div><ul class="clean"><li>Mirar el coste con el dry run.</li><li>Comprobar con un cálculo simple: un total, un cuadre de filas.</li><li>Entender cada línea antes de pegarla.</li></ul></div>
+    </div>
+    <div class="note">Una consulta generada puede ser correcta y carísima a la vez.</div>
+  </div>
+</section>
+
+<!-- Del taller al TC -->
+<section class="slide" data-section="Cierre" data-title="Del taller al Team Challenge">
+  <div class="inner">
+    <div class="eyebrow">Para practicar</div>
+    <h2>Lo que hacemos hoy es la Parte III del TC</h2>
+    <table>
+      <tr><th>Paso</th><th>Hoy · Biblioteca Ágora</th><th>TC · Shoppy</th></tr>
+      <tr><td>Proyecto compartido</td><td>Vemos la pantalla de IAM</td><td>Todo el equipo y los profes, con sus roles</td></tr>
+      <tr><td>Dataset en <code>EU</code></td><td><code>biblioteca</code></td><td><code>shoppy</code></td></tr>
+      <tr><td>Tablas con claves <code>NOT ENFORCED</code></td><td><code>socios</code>, <code>libros</code>, <code>prestamos</code></td><td><code>categorias</code>, <code>proveedores</code>, <code>piezas</code>, <code>suministros</code></td></tr>
+      <tr><td>Carga y cuadre</td><td>Desde DataFrames generados en el notebook</td><td>Desde vuestra <code>data/shoppy.db</code></td></tr>
+      <tr><td>Test de calidad</td><td>Préstamos sin socio</td><td>Duplicados y foráneas huérfanas</td></tr>
+      <tr><td>Vistas para negocio</td><td><code>vw_prestamos_detalle</code></td><td>Las tres vistas <code>vw_…</code></td></tr>
+      <tr><td>Consultas mirando el coste</td><td>Ejercicios 1, 2 y 4</td><td>Las cinco preguntas de negocio</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- 19 · Resumen -->
+<section class="slide" data-section="Resumen" data-title="Lo que hemos visto hoy">
+  <div class="inner">
+    <div class="eyebrow">Resumen</div>
+    <h2>Lo que hemos visto hoy</h2>
+    <div class="grid3">
+      <div class="tile"><h3 class="red">Marco</h3><p>Aplicación frente a warehouse · almacenamiento por columnas · coste por bytes leídos · proyecto, dataset y tabla</p></div>
+      <div class="tile"><h3 class="red">Consultar</h3><p>Estimar antes de ejecutar · <code>coste()</code> con dry run · <code>LIMIT</code> no ahorra · agregar en BigQuery</p></div>
+      <div class="tile"><h3 class="red">Construir</h3><p>Dataset en <code>EU</code> · tipos estrictos · claves <code>NOT ENFORCED</code> · carga y cuadre · vista desnormalizada · IAM</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 · Cierre -->
+<section class="slide cover" data-section="Cierre" data-title="Nos vemos">
+  <div class="inner center">
+    <div class="eyebrow">Antes de la próxima sesión</div>
+    <h1>Toca practicar</h1>
+    <p class="lead">¡Ánimo!</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <button type="button" id="prev" aria-label="Anterior">←</button>
+  <select id="jump" aria-label="Ir a la diapositiva"></select>
+  <button type="button" id="next" aria-label="Siguiente">→</button>
+</footer>
+
+<script>
+(function(){
+  function get(k){try{return localStorage.getItem('bq-taller-'+k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem('bq-taller-'+k,v)}catch(e){}}
+  var root=document.documentElement, t=get('theme'); if(t) root.setAttribute('data-theme',t);
+  document.getElementById('theme').onclick=function(){
+    var cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nx=cur==='dark'?'light':'dark'; root.setAttribute('data-theme',nx); set('theme',nx);
+  };
+
+  var slides=[].slice.call(document.querySelectorAll('.slide')), i=0;
+  var jump=document.getElementById('jump');
+  slides.forEach(function(s,k){var o=document.createElement('option');o.value=k;o.textContent=(k+1)+' · '+s.dataset.title;jump.appendChild(o)});
+  function show(n){
+    i=Math.max(0,Math.min(slides.length-1,n));
+    slides.forEach(function(s,k){s.classList.toggle('on',k===i)});
+    var s=slides[i];
+    document.getElementById('sec').textContent=s.dataset.section;
+    document.getElementById('ttl').textContent=s.dataset.title;
+    document.getElementById('pos').textContent=(i+1)+' / '+slides.length;
+    document.getElementById('prog').style.width=((i+1)/slides.length*100)+'%';
+    jump.value=i; location.hash='#'+(i+1);
+  }
+  document.getElementById('prev').onclick=function(){show(i-1)};
+  document.getElementById('next').onclick=function(){show(i+1)};
+  jump.onchange=function(){show(+jump.value)};
+  addEventListener('keydown',function(e){
+    if(e.target.tagName==='SELECT')return;
+    if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();show(i+1)}
+    if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();show(i-1)}
+    if(e.key==='Home')show(0); if(e.key==='End')show(slides.length-1);
+  });
+  show((parseInt(location.hash.slice(1),10)||1)-1);
+
+  // Widget de columnas: tamaños de ejemplo (MB) de una tabla de pedidos
+  var COLS=[['id',14],['order_id',14],['user_id',14],['product_id',14],['status',9],['created_at',14],['returned_at',6],['sale_price',14]];
+  var TOTAL=COLS.reduce(function(a,c){return a+c[1]},0);
+  var box=document.getElementById('cols'), btns=[];
+  COLS.forEach(function(c){
+    var b=document.createElement('button'); b.type='button'; b.className='colb'; b.setAttribute('aria-pressed','false');
+    b.innerHTML=c[0]+'<div class="bars"><i></i><i></i><i></i><i></i><i></i></div>';
+    b.onclick=function(){b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));upd()};
+    box.appendChild(b); btns.push(b);
+  });
+  function upd(){
+    var mb=0; btns.forEach(function(b,k){if(b.classList.contains('on'))mb+=COLS[k][1]});
+    document.getElementById('meterval').textContent=mb+' MB';
+    document.getElementById('meterbar').style.width=(mb/TOTAL*100)+'%';
+  }
+  var Q={all:COLS.map(function(c){return c[0]}),limit:COLS.map(function(c){return c[0]}),status:['status'],price:['order_id','sale_price']};
+  [].forEach.call(document.querySelectorAll('.chip'),function(ch){
+    ch.onclick=function(){
+      [].forEach.call(document.querySelectorAll('.chip'),function(x){x.classList.remove('on')}); ch.classList.add('on');
+      btns.forEach(function(b,k){var on=Q[ch.dataset.q].indexOf(COLS[k][0])>=0;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+      upd();
+    };
+  });
+  upd();
+})();
+</script>
+</body>
+</html>
