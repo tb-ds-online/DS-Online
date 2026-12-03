@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TC SQL · Murder Mystery y Shoppy · Guía del equipo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#FAF9F8;--panel:#FFFFFF;--ink:#121212;--muted:#5D5758;--line:#E3DEDD;--soft:#F2EEED;
+  --red:#E0202D;--red-soft:#FDE8EA;--on-red:#FFFFFF;--code:#17181C;--code-fg:#F2EFEE;--cover:#121212;--on-cover:#F5F2F1;
+  --kw:#FF7B85;--str:#F3C98B;--com:#8E9199;--fn:#8FCBFF;--ok:#14733F;--ok-soft:#E2F4EA;--bad:#B3261E;--bad-soft:#FBE7E5;--warn:#8A5A00;--warn-soft:#FBF0D5;
+  --display:"Archivo","Arial Black",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141315;--panel:#1E1C1F;--ink:#F4F1F0;--muted:#B3ACAD;--line:#353134;--soft:#28252A;
+  --red:#FF5A66;--red-soft:#3A1B20;--on-red:#121212;--code:#0E0E11;--cover:#0C0C0E;
+  --ok:#6BD79B;--ok-soft:#183126;--bad:#FF8A80;--bad-soft:#3A1E1C;--warn:#F0C566;--warn-soft:#352A12;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141315;--panel:#1E1C1F;--ink:#F4F1F0;--muted:#B3ACAD;--line:#353134;--soft:#28252A;
+  --red:#FF5A66;--red-soft:#3A1B20;--on-red:#121212;--code:#0E0E11;--cover:#0C0C0E;
+  --ok:#6BD79B;--ok-soft:#183126;--bad:#FF8A80;--bad-soft:#3A1E1C;--warn:#F0C566;--warn-soft:#352A12;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body)}
+a{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+code{font-family:var(--mono);font-size:.86em}
+:not(pre)>code{background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+
+/* barra superior */
+.bar{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1080px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;gap:18px}
+.bar b{font:900 15px var(--display);letter-spacing:.02em;white-space:nowrap}
+.bar b span{color:var(--red)}
+.bar nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.bar nav::-webkit-scrollbar{display:none}
+.bar nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.bar nav a:hover,.bar nav a.on{color:var(--ink);background:var(--soft)}
+.bar nav a.on{color:var(--red)}
+.theme{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;height:32px;padding:0 10px;font:600 13px var(--body);cursor:pointer;white-space:nowrap}
+.progress{height:3px;background:transparent}.progress i{display:block;height:100%;width:0;background:var(--red)}
+
+main{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+
+/* portada */
+.hero{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.eyebrow{font:700 13px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:12px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(44px,8vw,84px);font-weight:900;letter-spacing:-.02em}
+h2{font-size:clamp(28px,4vw,40px);font-weight:900;letter-spacing:-.01em}
+h3{font-size:20px;font-weight:700}
+.lead{font-size:21px;color:var(--muted);max-width:720px;margin:0 0 28px}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.phases a{display:block;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:10px;padding:14px 16px}
+.phases a:hover{border-color:var(--red)}
+.phases .k{font:900 13px var(--display);color:var(--red);letter-spacing:.06em}
+.phases .t{font:700 18px var(--display);margin:2px 0 4px}
+.phases .d{font-size:14px;color:var(--muted)}
+
+/* fases */
+.phase{padding:64px 0 8px}
+.divider{background:var(--cover);color:var(--on-cover);border-radius:14px;padding:34px 34px 30px;margin-bottom:28px;position:relative;overflow:hidden}
+.divider .num{font:900 15px var(--display);letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.divider h2{color:var(--on-cover);margin:6px 0 6px}
+.divider p{margin:0;color:#BDB6B7}
+.why{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:16px 20px;margin:0 0 24px}
+.why h3{margin-bottom:6px;font-size:18px}
+.why p{margin:0}
+
+.step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:0 0 16px}
+.step .n{width:56px;height:56px;border-radius:10px;background:var(--red);color:var(--on-red);display:grid;place-items:center;font:900 24px var(--display)}
+.step h3{margin:4px 0 6px}
+.step .sub{color:var(--muted);margin:0 0 12px}
+.step p{margin:0 0 12px}
+.step ol,.step ul{margin:0 0 12px;padding-left:22px}
+.step li{margin:3px 0}
+.step>div>*:last-child{margin-bottom:0}
+
+.note{border-radius:8px;padding:12px 16px;margin:12px 0;font-size:16px}
+.note.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+.note.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+.note.red{background:var(--red-soft);border-left:4px solid var(--red)}
+.note b{font-weight:700}
+
+/* código */
+.code{position:relative;background:var(--code);color:var(--code-fg);border-radius:9px;margin:10px 0 14px}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 14px/1.6 var(--mono);white-space:pre}
+.code .lbl{position:absolute;left:14px;top:-9px;background:var(--red);color:#fff;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:4px}
+.code.has-lbl pre{padding-top:20px}
+.copy{position:absolute;right:8px;top:8px;background:#2A2B31;color:#E6E3E2;border:1px solid #3A3B42;border-radius:6px;font:600 12px var(--body);padding:3px 9px;cursor:pointer;opacity:.85}
+.copy:hover{opacity:1}
+.com{color:var(--com)}.kw{color:var(--kw)}.str{color:var(--str)}.fn{color:var(--fn)}
+.conf{color:#FF9E9E}.inc{color:#9EE6B8}
+
+/* tablas */
+.tbl{overflow-x:auto;margin:10px 0 14px;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 13px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--soft);border-radius:9px;padding:14px 16px}
+.card h4{margin:0 0 6px;font:700 15px var(--display)}
+.card ul{margin:0;padding-left:20px}
+.card.bad{background:var(--bad-soft)}.card.bad h4{color:var(--bad)}
+.card.good{background:var(--ok-soft)}.card.good h4{color:var(--ok)}
+.card.bad li,.card.good li{font-family:var(--mono);font-size:14px}
+
+.order{display:grid;gap:8px;margin:0 0 24px}
+.order div{display:grid;grid-template-columns:40px 170px minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px}
+.order .i{font:900 20px var(--display);color:var(--red)}
+.order code{font-size:15px;font-weight:600}
+.order span{color:var(--muted);font-size:15px}
+
+/* checklist */
+.check{list-style:none;padding:0!important;margin:0}
+.check li{margin:0!important}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-radius:8px;cursor:pointer}
+.check label:hover{background:var(--soft)}
+.check input{accent-color:var(--red);width:18px;height:18px;margin-top:3px;flex:none}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.checkmeta{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font-size:14px;color:var(--muted)}
+.checkmeta button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;font:600 13px var(--body);padding:4px 10px;cursor:pointer}
+
+.final{background:var(--cover);color:var(--on-cover);border-radius:14px;padding:36px;text-align:center;margin-top:48px}
+.final h2{color:var(--on-cover)}
+.final p{color:#BDB6B7;margin:0}
+
+@media (max-width:820px){
+  .phases{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .order div{grid-template-columns:32px minmax(0,1fr)}
+  .order span{grid-column:2}
+  .bar b{display:none}
+  .bar nav{margin-left:0}
+}
+@media (max-width:520px){
+  .step{grid-template-columns:minmax(0,1fr);padding:18px}
+  .step .n{width:44px;height:44px;font-size:20px}
+  .divider{padding:26px 22px}
+}
+@media print{
+  .bar,.copy,.theme,.checkmeta button{display:none}
+  body{background:#fff}
+  .step,.phase{break-inside:avoid-page}
+}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="in">
+    <b>TC SQL <span>·</span> Guía del equipo</b>
+    <nav aria-label="Fases">
+      <a href="#fase1">1 · Setup</a>
+      <a href="#fase2">2 · Desarrollo</a>
+      <a href="#fase3">3 · Integración</a>
+      <a href="#fase4">4 · Presentación</a>
+      <a href="#referencia">Referencia</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="Cambiar tema">◐ Tema</button>
+  </div>
+  <div class="progress"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="eyebrow">The Bridge · Team Challenge · Sprint 06</div>
+  <h1>Murder Mystery y Shoppy</h1>
+  <p class="lead">Cómo trabajar en equipo sobre un mismo repositorio: issues, ramas, Pull Requests, revisión y presentación. Qué hay que hacer en cada parte está en los tres notebooks; aquí está el cómo.</p>
+  <div class="phases">
+    <a href="#fase1"><div class="k">FASE 1</div><div class="t">Setup inicial</div><div class="d">Repo, entorno, protección de main, roles e issues</div></a>
+    <a href="#fase2"><div class="k">FASE 2</div><div class="t">Desarrollo</div><div class="d">Ramas, commits, SQL legible y notebooks</div></a>
+    <a href="#fase3"><div class="k">FASE 3</div><div class="t">Integración</div><div class="d">Pull Requests, revisión, merge y conflictos</div></a>
+    <a href="#fase4"><div class="k">FASE 4</div><div class="t">Presentación</div><div class="d">Lunes 14 de diciembre · 10 minutos</div></a>
+  </div>
+  <div class="note red" style="margin-top:22px"><b>Seguid el orden.</b> Cada fase depende de la anterior y cada paso trae los comandos listos para copiar.</div>
+</section>
+
+<!-- ================= FASE 1 ================= -->
+<section class="phase" id="fase1">
+  <div class="divider">
+    <div class="num">Fase 1 de 4</div>
+    <h2>Setup inicial</h2>
+    <p>Repositorio · Entorno · Protección de main · Roles · Issues</p>
+  </div>
+
+  <div class="why">
+    <h3>¿Por qué empezar por aquí?</h3>
+    <p>Todo lo que construyáis se apoya en esta base. Un repositorio mal configurado acaba en conflictos, trabajo perdido y commits directos sobre <code>main</code> que cuesta mucho deshacer. Dedicadle media hora al principio y os ahorraréis horas después.</p>
+  </div>
+
+  <article class="step">
+    <div class="n">1</div>
+    <div>
+      <h3>Crear el repositorio y su estructura</h3>
+      <p class="sub">Lo hace una persona del equipo (el Scrum Master). El resto espera hasta el paso 4.</p>
+      <ol>
+        <li>En GitHub, botón verde <b>New repository</b>. Nombre: <code>tc-sql-shoppy</code>.</li>
+        <li>Visibility: <b>Public</b>, para que los profes podamos verlo. Marcad <b>Add a README file</b> y, en <b>Add .gitignore</b>, la plantilla <b>Python</b>. Sin licencia.</li>
+        <li>Clonadlo, copiad dentro los ficheros del enunciado y preparad el entorno con <code>uv</code>:</li>
+      </ol>
+      <div class="code"><pre>git clone https://github.com/usuario/tc-sql-shoppy.git
+cd tc-sql-shoppy
+
+<span class="com"># Copiad aquí: los tres notebooks, data/, img/ y AI_LOG.md del enunciado</span>
+mkdir -p sql/bigquery docs
+
+uv init --bare
+uv add pandas faker google-cloud-bigquery pydata-google-auth db-dtypes pyarrow ipykernel
+
+git add .
+git commit -m "chore: estructura inicial, enunciados y entorno con uv"
+git push origin main</pre></div>
+      <p>Así queda el repositorio cuando esté terminado:</p>
+      <div class="code"><pre>tc-sql-shoppy/
+├── 01_Murder_Mystery.ipynb
+├── 02_Modelo_Shoppy.ipynb
+├── 03_Shoppy_BigQuery.ipynb
+├── generar_datos.py
+├── data/
+│   ├── sql-murder-mystery.db
+│   └── shoppy.db
+├── sql/
+│   ├── 01_esquema.sql
+│   ├── 02_tests_calidad.sql
+│   └── bigquery/
+│       ├── 01_tablas.sql
+│       ├── 02_vistas.sql
+│       ├── 03_consultas.sql
+│       └── 04_tests_calidad.sql
+├── docs/modelo_shoppy.png
+├── img/
+├── AI_LOG.md
+├── README.md
+├── pyproject.toml
+└── uv.lock</pre></div>
+      <div class="note warn"><b>Este primer push a main es el único.</b> En el paso 3 vais a protegerla y a partir de ahí todo entra por Pull Request.</div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">2</div>
+    <div>
+      <h3>Añadir colaboradores</h3>
+      <p class="sub">Todos tienen que tener acceso antes de clonar.</p>
+      <ol>
+        <li><b>Settings → Collaborators → Add people</b>.</li>
+        <li>Buscad a cada compañero por su usuario de GitHub.</li>
+        <li>Cada uno acepta la invitación que le llega por email.</li>
+        <li>Comprobad que todos aparecen en la lista de colaboradores. En un repo personal, ser colaborador ya da permiso para hacer push.</li>
+      </ol>
+      <p>El proyecto de BigQuery también se comparte: el paso a paso está en la sección 1 del notebook de la Parte III.</p>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">3</div>
+    <div>
+      <h3>Proteger la rama main y configurar los merges</h3>
+      <p class="sub">Sin protección, cualquiera puede subir código roto directamente a main.</p>
+      <p><b>Settings → Rules → Rulesets → New ruleset → New branch ruleset</b>:</p>
+      <ol>
+        <li>Ruleset name: <code>proteger-main</code>.</li>
+        <li>Enforcement status: <b>Active</b>.</li>
+        <li>Target branches: <b>Add target → Include default branch</b>.</li>
+        <li>Activad:
+          <ul>
+            <li><b>Require a pull request before merging</b>, con <b>Required approvals: 1</b>.</li>
+            <li><b>Dismiss stale pull request approvals when new commits are pushed</b>.</li>
+            <li><b>Block force pushes</b>.</li>
+          </ul>
+        </li>
+      </ol>
+      <p>Después, en <b>Settings → General → Pull Requests</b>:</p>
+      <ul>
+        <li>Dejad marcado solo <b>Allow merge commits</b> y desmarcad squash y rebase.</li>
+        <li>Marcad <b>Automatically delete head branches</b>.</li>
+      </ul>
+      <div class="note ok"><b>Resultado esperado:</b> si alguien hace <code>git push origin main</code>, GitHub lo rechaza con un error. Es justo lo que queremos.</div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">4</div>
+    <div>
+      <h3>Clonar el repositorio y preparar el entorno</h3>
+      <p class="sub">Cada integrante, en su ordenador.</p>
+      <div class="code"><pre>git clone https://github.com/usuario/tc-sql-shoppy.git
+cd tc-sql-shoppy
+uv sync</pre></div>
+      <p><code>uv sync</code> instala exactamente las versiones de <code>uv.lock</code>: todo el equipo trabaja con el mismo entorno. En VS Code, elegid como kernel de los notebooks el Python de la carpeta <code>.venv</code>.</p>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">5</div>
+    <div>
+      <h3>Repartir el trabajo</h3>
+      <p class="sub">Cada persona lidera una parte. Liderar no es hacerla sola: la Parte I, por ejemplo, se disfruta más investigando en grupo.</p>
+      <div class="cols">
+        <div>
+          <h3 style="font-size:16px">Grupos de 3</h3>
+          <div class="tbl"><table>
+            <tr><th>Rol</th><th>Lidera</th></tr>
+            <tr><td><b>Scrum Master</b></td><td>Parte I (Murder Mystery), README y coordinar al equipo</td></tr>
+            <tr><td><b>Dev 1</b></td><td>Parte II: diagrama, decisiones de diseño y <code>01_esquema.sql</code></td></tr>
+            <tr><td><b>Dev 2</b></td><td>Parte II: datos sintéticos y tests · Parte III: BigQuery</td></tr>
+          </table></div>
+        </div>
+        <div>
+          <h3 style="font-size:16px">Grupos de 4</h3>
+          <div class="tbl"><table>
+            <tr><th>Rol</th><th>Lidera</th></tr>
+            <tr><td><b>Scrum Master</b></td><td>Parte I (Murder Mystery), README y coordinar al equipo</td></tr>
+            <tr><td><b>Dev 1</b></td><td>Parte II: diagrama, decisiones de diseño y <code>01_esquema.sql</code></td></tr>
+            <tr><td><b>Dev 2</b></td><td>Parte II: datos sintéticos y tests de calidad</td></tr>
+            <tr><td><b>Dev 3</b></td><td>Parte III: proyecto, carga, vistas y consultas en BigQuery</td></tr>
+          </table></div>
+        </div>
+      </div>
+      <p>El diseño del modelo (issue #3) lo discutís entre todos antes de escribir una sola línea de SQL: es la decisión de la que depende todo lo demás.</p>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">6</div>
+    <div>
+      <h3>Crear los Issues y el tablero del proyecto</h3>
+      <p class="sub">Los Issues son las tareas. Crearlos antes de empezar os obliga a pensar qué hay que hacer y permite enlazar cada PR con su tarea.</p>
+      <div class="tbl"><table>
+        <tr><th>#</th><th>Título</th><th>Parte</th><th>Qué incluye</th></tr>
+        <tr><td>1</td><td>Resolver el Murder Mystery</td><td>I</td><td>Rastro de consultas, los dos culpables validados, conclusiones</td></tr>
+        <tr><td>2</td><td>README y AI_LOG</td><td>—</td><td>Cómo reproducir el proyecto, ID del proyecto de BigQuery, registro de IA</td></tr>
+        <tr><td>3</td><td>Diseñar el modelo de Shoppy</td><td>II</td><td>Diagrama E/R, relación N:M, normalización y tipos</td></tr>
+        <tr><td>4</td><td>Esquema SQL de Shoppy</td><td>II</td><td><code>sql/01_esquema.sql</code> con claves y restricciones</td></tr>
+        <tr><td>5</td><td>Datos sintéticos</td><td>II</td><td><code>generar_datos.py</code> con Faker y semilla fija</td></tr>
+        <tr><td>6</td><td>Tests de calidad</td><td>II</td><td><code>sql/02_tests_calidad.sql</code>, todos a 0 filas</td></tr>
+        <tr><td>7</td><td>Proyecto de BigQuery y accesos</td><td>III</td><td>Sandbox, IAM del equipo y de los profes</td></tr>
+        <tr><td>8</td><td>Tablas y carga en BigQuery</td><td>III</td><td><code>01_tablas.sql</code>, carga y <code>04_tests_calidad.sql</code></td></tr>
+        <tr><td>9</td><td>Vistas y consultas de negocio</td><td>III</td><td><code>02_vistas.sql</code>, <code>03_consultas.sql</code> y la tabla de diferencias</td></tr>
+        <tr><td>10</td><td>Presentación</td><td>—</td><td>Guion y ensayo de los 10 minutos</td></tr>
+      </table></div>
+      <ol>
+        <li>Asignad cada issue a su responsable (<b>Assignees</b>).</li>
+        <li>Cread un Milestone <b>Presentación 14 dic</b> y meted en él todos los issues.</li>
+        <li>En <b>Projects</b>, cread un tablero Kanban con las columnas <b>To Do / In Progress / In Review / Done</b>.</li>
+      </ol>
+    </div>
+  </article>
+</section>
+
+<!-- ================= FASE 2 ================= -->
+<section class="phase" id="fase2">
+  <div class="divider">
+    <div class="num">Fase 2 de 4</div>
+    <h2>Desarrollo</h2>
+    <p>Orden de trabajo · Una rama por issue · Commits · SQL y notebooks</p>
+  </div>
+
+  <div class="why">
+    <h3>El orden de trabajo importa</h3>
+    <p>La Parte I es independiente y puede empezar el primer día. La II y la III van en cadena: sin modelo no hay esquema, sin esquema no hay datos y sin datos no hay BigQuery.</p>
+  </div>
+  <div class="order">
+    <div><span class="i">1</span><code>Parte I</code><span>Desde el primer día, en paralelo con el diseño del modelo.</span></div>
+    <div><span class="i">2</span><code>Modelo (#3)</code><span>Entre todos. Cuando esté acordado, se mergea el diagrama y se empieza el esquema.</span></div>
+    <div><span class="i">3</span><code>Esquema, datos y tests</code><span>Issues #4, #5 y #6. El proyecto de BigQuery (#7) se puede crear ya.</span></div>
+    <div><span class="i">4</span><code>BigQuery</code><span>Issues #8 y #9, cuando <code>data/shoppy.db</code> esté en main.</span></div>
+  </div>
+
+  <article class="step">
+    <div class="n">7</div>
+    <div>
+      <h3>Una rama por issue</h3>
+      <p class="sub">Cada tarea se hace en su propia rama, que sale de un main actualizado y desaparece al mergear su PR.</p>
+      <div class="code"><pre><span class="com"># Partir siempre de main actualizado</span>
+git checkout main
+git pull origin main
+
+<span class="com"># Crear la rama del issue y publicarla en GitHub</span>
+git checkout -b feature/4-esquema-sql
+git push -u origin feature/4-esquema-sql</pre></div>
+      <p>Nombre de rama: <code>tipo/numero-de-issue-descripcion</code>. Por ejemplo <code>feature/1-murder-mystery</code>, <code>feature/5-datos-sinteticos</code>, <code>fix/11-fechas-futuras</code> o <code>docs/2-readme</code>.</p>
+      <div class="note red"><b>Regla de oro:</b> no sigáis trabajando en una rama cuyo PR ya está mergeado. Para la siguiente tarea, volved a main, haced <code>pull</code> y cread una rama nueva.</div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">8</div>
+    <div>
+      <h3>Conventional Commits: el formato que vamos a usar</h3>
+      <p class="sub">Un historial de commits legible es lo que distingue un proyecto profesional de uno caótico.</p>
+      <div class="code"><pre>tipo: descripción corta en imperativo
+
+<span class="com"># Tipos</span>
+feat:      nueva funcionalidad (una tabla, una vista, un paso de la investigación)
+fix:       corrección de un error
+refactor:  reorganizar sin cambiar el resultado
+docs:      documentación (README, decisiones de diseño)
+test:      tests de calidad
+chore:     configuración (.gitignore, pyproject.toml…)</pre></div>
+      <div class="cols">
+        <div class="card bad"><h4>✗ Así no</h4><ul><li>cambios</li><li>sql</li><li>ya funciona</li><li>final final v2</li></ul></div>
+        <div class="card good"><h4>✓ Así sí</h4><ul><li>feat: crear tabla suministros con clave compuesta única</li><li>feat: añadir paso 5 de la investigación</li><li>test: comprobar foráneas huérfanas en suministros</li><li>docs: justificar la relación N:M</li></ul></div>
+      </div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">9</div>
+    <div>
+      <h3>SQL legible y notebooks sin conflictos</h3>
+      <p class="sub">Dos costumbres que os ahorran problemas en un proyecto de datos en equipo.</p>
+      <p><b>El SQL, en ficheros y con estilo.</b> Palabras clave en mayúsculas, una cláusula por línea y alias claros. El SQL que vive en <code>sql/</code> se revisa en el PR línea a línea, como cualquier código.</p>
+      <div class="code"><pre><span class="kw">SELECT</span> c.nombre <span class="kw">AS</span> categoria, <span class="fn">SUM</span>(s.cantidad) <span class="kw">AS</span> unidades
+<span class="kw">FROM</span> suministros <span class="kw">AS</span> s
+<span class="kw">JOIN</span> piezas <span class="kw">AS</span> p <span class="kw">ON</span> p.id_pieza = s.id_pieza
+<span class="kw">JOIN</span> categorias <span class="kw">AS</span> c <span class="kw">ON</span> c.id_categoria = p.id_categoria
+<span class="kw">GROUP BY</span> c.nombre
+<span class="kw">ORDER BY</span> unidades <span class="kw">DESC</span>;</pre></div>
+      <p><b>Un notebook, una persona a la vez.</b> Un <code>.ipynb</code> es un JSON enorme y sus conflictos son muy difíciles de resolver a mano. Que nunca haya dos ramas abiertas tocando el mismo notebook.</p>
+      <p><b>Antes de abrir el PR de un notebook:</b> <b>Restart &amp; Run All</b>. Si falla desde cero, falla para quien lo revise.</p>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">10</div>
+    <div>
+      <h3>El ciclo de cada día</h3>
+      <p class="sub">Cada vez que os pongáis a trabajar, seguid este ciclo sin saltaros pasos.</p>
+      <ol><li><b>Traer lo último de main</b>, por si un compañero ha mergeado algo:</li></ol>
+      <div class="code"><pre>git checkout main
+git pull origin main</pre></div>
+      <ol start="2"><li><b>Volver a vuestra rama y meterle esos cambios</b>:</li></ol>
+      <div class="code"><pre>git checkout feature/4-esquema-sql
+git merge main --no-edit
+uv sync   <span class="com"># por si alguien ha añadido una librería</span></pre></div>
+      <ol start="3"><li><b>Trabajar, añadir y hacer commit</b>, en commits pequeños:</li></ol>
+      <div class="code"><pre>git status
+git add sql/01_esquema.sql
+git commit -m "feat: crear tablas de proveedores, piezas y categorías"</pre></div>
+      <ol start="4"><li><b>Subir los cambios</b>:</li></ol>
+      <div class="code"><pre>git push origin feature/4-esquema-sql</pre></div>
+      <div class="note warn"><b>¿Por qué <code>--no-edit</code>?</b> Un merge crea un commit con un mensaje automático. Sin esa opción, Git abre un editor en el terminal y muchos os quedaréis atrapados en Vim.</div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= FASE 3 ================= -->
+<section class="phase" id="fase3">
+  <div class="divider">
+    <div class="num">Fase 3 de 4</div>
+    <h2>Integración</h2>
+    <p>Pull Requests · Code review · Merge · Conflictos</p>
+  </div>
+
+  <div class="why">
+    <h3>El ciclo completo de un Pull Request</h3>
+    <p>Todo lo que entra en <code>main</code> pasa por un PR revisado por otra persona. Es el flujo que vais a encontrar en cualquier empresa.</p>
+  </div>
+
+  <article class="step">
+    <div class="n">11</div>
+    <div>
+      <h3>Abrir el Pull Request</h3>
+      <p class="sub">Cuando la tarea esté lista para revisar: no tiene que ser perfecta, pero sí funcionar.</p>
+      <ol>
+        <li><b>Pull requests → New pull request</b>, con <b>base: main ← compare: vuestra rama</b>.</li>
+        <li>Título con el mismo formato que los commits.</li>
+        <li>Descripción con esta plantilla:</li>
+      </ol>
+      <div class="code has-lbl"><span class="lbl">Plantilla</span><pre>## ¿Qué hace este PR?
+Crea el esquema de Shoppy en SQLite con claves y restricciones.
+
+## Cambios
+- sql/01_esquema.sql: tablas categorias, proveedores, piezas y suministros
+- docs/modelo_shoppy.png: diagrama actualizado con la clave de suministros
+
+## Cómo probarlo
+uv run python generar_datos.py
+Abrir 02_Modelo_Shoppy.ipynb → Restart &amp; Run All
+
+## Checklist
+- [x] Se ejecuta desde cero sin errores
+- [x] Los tests de calidad devuelven 0 filas
+- [x] Sin SELECT * en las consultas finales
+- [x] Sin credenciales ni IDs personales en el código
+- [x] He hecho git merge main antes de abrir el PR
+
+Closes #4</pre></div>
+      <ol start="4">
+        <li><b>Assignees</b>: el autor. <b>Reviewers</b>: un compañero distinto del autor.</li>
+        <li>El <code>Closes #4</code> cierra el issue al mergear.</li>
+      </ol>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">12</div>
+    <div>
+      <h3>Code review: cómo revisar y cómo recibir la revisión</h3>
+      <p class="sub">Revisar no es aprobarlo todo, sino encontrar problemas antes de que lleguen a main.</p>
+      <div class="cols">
+        <div class="card">
+          <h4>Qué mirar al revisar</h4>
+          <ul>
+            <li>Bajad la rama y ejecutadlo: ¿funciona desde cero?</li>
+            <li>¿Cada tabla tiene su clave primaria? ¿Las foráneas apuntan a donde deben?</li>
+            <li>¿Los tipos tienen sentido? ¿Fechas como fechas e importes como <code>NUMERIC</code>?</li>
+            <li>¿El resultado de la consulta responde de verdad a la pregunta?</li>
+            <li>¿Hay <code>SELECT *</code> en BigQuery?</li>
+            <li>¿Se ha colado el ID de un proyecto personal o algún dato sensible?</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h4>Cómo responder a una revisión</h4>
+          <ul>
+            <li>Leed cada comentario con calma y sin poneros a la defensiva.</li>
+            <li>Responded a todos: o hacéis el cambio o explicáis por qué no.</li>
+            <li>Subid los arreglos a la misma rama y pedid otra revisión.</li>
+            <li>Como mínimo, una ronda de revisión antes de mergear.</li>
+          </ul>
+        </div>
+      </div>
+      <p style="margin-top:14px">Comentarios concretos, en la pestaña <b>Files changed</b>, sobre la línea exacta:</p>
+      <div class="tbl"><table>
+        <tr><th>Comentario vago</th><th>Comentario útil</th></tr>
+        <tr><td>«Esto no me convence»</td><td>«Con <code>(id_proveedor, id_pieza)</code> como clave no podemos guardar dos lotes en fechas distintas»</td></tr>
+        <tr><td>«Está mal»</td><td>«Este JOIN duplica filas: <code>piezas</code> tiene 150 y el resultado 300»</td></tr>
+        <tr><td>«Cámbialo»</td><td>«¿Y si la vista de riesgo sale de <code>vw_suministros_detalle</code>? Nos ahorramos repetir los JOIN»</td></tr>
+      </table></div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">13</div>
+    <div>
+      <h3>Merge y limpieza</h3>
+      <p class="sub">Cuando el PR está aprobado, el autor lo mergea.</p>
+      <ol>
+        <li>En el PR aprobado: <b>Merge pull request → Confirm merge</b>. GitHub borra la rama remota.</li>
+        <li>En vuestro ordenador, actualizad main y borrad la rama local:</li>
+      </ol>
+      <div class="code"><pre>git checkout main
+git pull origin main
+git branch -d feature/4-esquema-sql</pre></div>
+      <p>Los demás hacen el ciclo del paso 10 para traerse esos cambios a su rama.</p>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">14</div>
+    <div>
+      <h3>Resolver conflictos</h3>
+      <p class="sub">Un conflicto aparece cuando dos personas cambian las mismas líneas. Es normal al trabajar en equipo.</p>
+      <div class="code"><pre><span class="com"># Al hacer git merge main desde vuestra rama:</span>
+CONFLICT (content): Merge conflict in sql/01_esquema.sql
+
+<span class="com"># En el archivo aparece esto:</span>
+<span class="conf">&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD</span>
+    cantidad      INTEGER NOT NULL,
+=======
+    cantidad      INTEGER NOT NULL CHECK (cantidad &gt; 0),
+<span class="inc">&gt;&gt;&gt;&gt;&gt;&gt;&gt; main</span></pre></div>
+      <ul>
+        <li>Arriba (<code>HEAD</code>) está lo de <b>vuestra rama</b>: en VS Code, <b>Current Change</b>.</li>
+        <li>Abajo (<code>main</code>) está lo que viene de <b>main</b>: en VS Code, <b>Incoming Change</b>.</li>
+      </ul>
+      <p>Dejad el archivo como debe quedar, sin las marcas, y cerrad el merge:</p>
+      <div class="code"><pre>git add sql/01_esquema.sql
+git commit --no-edit
+git push origin feature/4-esquema-sql</pre></div>
+      <p><b>Si el conflicto es en un notebook</b>, no intentéis arreglar el JSON a mano: quedaos con una de las dos versiones entera y rehaced encima el cambio que falte.</p>
+      <div class="code"><pre><span class="com"># Durante un git merge main: --ours es vuestra rama, --theirs es main</span>
+git checkout --theirs 02_Modelo_Shoppy.ipynb
+git add 02_Modelo_Shoppy.ipynb
+git commit --no-edit</pre></div>
+      <div class="note warn">Si os liais, <code>git merge --abort</code> deja la rama como estaba antes del merge.</div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= FASE 4 ================= -->
+<section class="phase" id="fase4">
+  <div class="divider">
+    <div class="num">Fase 4 de 4</div>
+    <h2>Presentación</h2>
+    <p>Lunes 14 de diciembre, en la sesión de dudas · 10 minutos por grupo</p>
+  </div>
+
+  <div class="why">
+    <h3>Diez minutos para tres partes</h3>
+    <p>No da tiempo a enseñarlo todo, y no hace falta: elegid lo que mejor demuestre que sabéis lo que habéis construido. Tened todo listo el día antes para ensayar.</p>
+  </div>
+
+  <article class="step">
+    <div class="n">15</div>
+    <div>
+      <h3>Cómo repartir los 10 minutos</h3>
+      <div class="tbl"><table>
+        <tr><th>Tiempo</th><th>Bloque</th><th>Contenido</th></tr>
+        <tr><td>0:00 – 0:45</td><td><b>El equipo</b></td><td>Quiénes sois y qué ha liderado cada uno.</td></tr>
+        <tr><td>0:45 – 3:00</td><td><b>Parte I</b></td><td>Las tres pistas clave y las consultas que os llevaron a los culpables.</td></tr>
+        <tr><td>3:00 – 5:30</td><td><b>Parte II</b></td><td>El diagrama, la tabla de suministros y una decisión de normalización.</td></tr>
+        <tr><td>5:30 – 9:00</td><td><b>Parte III</b></td><td>El proyecto en BigQuery, una vista y una consulta en directo con su coste.</td></tr>
+        <tr><td>9:00 – 10:00</td><td><b>Retrospectiva</b></td><td>Qué fue bien, qué costó y qué haríais diferente.</td></tr>
+      </table></div>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">16</div>
+    <div>
+      <h3>Checklist del repositorio</h3>
+      <p class="sub">Revisadlo el día antes. Las casillas se guardan en este navegador.</p>
+      <div class="checkmeta"><span id="checkcount">0 de 12</span><button type="button" id="checkreset">Desmarcar todo</button></div>
+      <ul class="check" id="checklist">
+        <li><label><input type="checkbox"><span>Los tres notebooks pasan <b>Restart &amp; Run All</b> sin errores</span></label></li>
+        <li><label><input type="checkbox"><span>Los dos culpables, validados con <code>comprobar()</code></span></label></li>
+        <li><label><input type="checkbox"><span><code>docs/modelo_shoppy.png</code> con claves, tipos y cardinalidades</span></label></li>
+        <li><label><input type="checkbox"><span>Decisiones de diseño escritas: relación N:M, normalización y tipos</span></label></li>
+        <li><label><input type="checkbox"><span><code>generar_datos.py</code> crea <code>data/shoppy.db</code> desde cero</span></label></li>
+        <li><label><input type="checkbox"><span>Los tests de calidad devuelven 0 filas, en SQLite y en BigQuery</span></label></li>
+        <li><label><input type="checkbox"><span>Las tres vistas y las cinco consultas, en <code>sql/bigquery/</code></span></label></li>
+        <li><label><input type="checkbox"><span>Los profes tenemos acceso de lectura al proyecto de BigQuery</span></label></li>
+        <li><label><input type="checkbox"><span><code>README.md</code> con cómo reproducirlo todo y el ID del proyecto</span></label></li>
+        <li><label><input type="checkbox"><span><code>AI_LOG.md</code> al día</span></label></li>
+        <li><label><input type="checkbox"><span>Al menos un PR mergeado por integrante y los issues cerrados</span></label></li>
+        <li><label><input type="checkbox"><span>Presentación ensayada y cronometrada</span></label></li>
+      </ul>
+    </div>
+  </article>
+
+  <article class="step">
+    <div class="n">17</div>
+    <div>
+      <h3>Consejos para la presentación</h3>
+      <ul>
+        <li>Tened abiertos antes de empezar el repositorio, el diagrama y la consola de BigQuery con el proyecto seleccionado.</li>
+        <li>Dejad la consulta de la demo ya escrita en la consola: así solo hay que enseñar el coste estimado y pulsar <b>Run</b>.</li>
+        <li>No dependáis del login desde Python en directo: si la sesión ha caducado, se os va un minuto.</li>
+        <li>Quien habla no es quien comparte pantalla. Repartíos los papeles.</li>
+        <li>Si algo falla, contad qué está pasando. Saber depurar también cuenta.</li>
+      </ul>
+      <div class="note red"><b>La idea de fondo:</b> se trata de demostrar que sabéis lo que habéis construido y que habéis trabajado como un equipo de verdad. El proceso (issues, PRs, revisiones) importa tanto como el resultado.</div>
+    </div>
+  </article>
+</section>
+
+<!-- ================= REFERENCIA ================= -->
+<section class="phase" id="referencia">
+  <div class="eyebrow">Referencia rápida</div>
+  <h2>Los comandos de cada día</h2>
+  <div class="tbl"><table>
+    <tr><th>Situación</th><th>Comando</th></tr>
+    <tr><td>Empezar el día</td><td><code>git checkout main</code> y <code>git pull origin main</code></td></tr>
+    <tr><td>Traer main a mi rama</td><td><code>git checkout feature/mi-rama</code> y <code>git merge main --no-edit</code></td></tr>
+    <tr><td>Sincronizar el entorno</td><td><code>uv sync</code></td></tr>
+    <tr><td>Añadir una librería</td><td><code>uv add nombre</code> (y commit de <code>pyproject.toml</code> y <code>uv.lock</code>)</td></tr>
+    <tr><td>Empezar una tarea nueva</td><td><code>git checkout -b feature/N-descripcion</code></td></tr>
+    <tr><td>¿Qué he cambiado?</td><td><code>git status</code> y <code>git diff</code></td></tr>
+    <tr><td>Guardar cambios</td><td><code>git add fichero</code> y <code>git commit -m "feat: …"</code></td></tr>
+    <tr><td>Subir mi rama</td><td><code>git push origin feature/mi-rama</code></td></tr>
+    <tr><td>Ver el historial</td><td><code>git log --oneline --graph</code></td></tr>
+    <tr><td>Deshacer cambios sin guardar en un archivo</td><td><code>git restore fichero</code></td></tr>
+    <tr><td>Cancelar un merge con conflictos</td><td><code>git merge --abort</code></td></tr>
+  </table></div>
+
+  <div class="final">
+    <h2>¡Suerte con el reto!</h2>
+    <p>Cualquier duda, preguntadnos. El proceso importa tanto como el resultado.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var KEY='tcsql-guia-';
+  function get(k){try{return localStorage.getItem(KEY+k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem(KEY+k,v)}catch(e){}}
+
+  // tema
+  var root=document.documentElement, t=get('theme');
+  if(t) root.setAttribute('data-theme',t);
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nx=cur==='dark'?'light':'dark'; root.setAttribute('data-theme',nx); set('theme',nx);
+  });
+
+  // copiar código
+  document.querySelectorAll('.code').forEach(function(box){
+    var b=document.createElement('button'); b.className='copy'; b.type='button'; b.textContent='Copiar';
+    b.addEventListener('click',function(){
+      var txt=box.querySelector('pre').innerText;
+      var done=function(){b.textContent='Copiado';setTimeout(function(){b.textContent='Copiar'},1400)};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fallback)}else fallback();
+      function fallback(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()}
+    });
+    box.appendChild(b);
+  });
+
+  // checklist
+  var boxes=[].slice.call(document.querySelectorAll('#checklist input'));
+  var saved=(get('check')||'').split('');
+  function count(){var n=boxes.filter(function(x){return x.checked}).length;document.getElementById('checkcount').textContent=n+' de '+boxes.length+(n===boxes.length?' · ¡listo!':'');}
+  boxes.forEach(function(x,i){x.checked=saved[i]==='1';x.addEventListener('change',function(){set('check',boxes.map(function(y){return y.checked?'1':'0'}).join(''));count()})});
+  document.getElementById('checkreset').addEventListener('click',function(){boxes.forEach(function(x){x.checked=false});set('check','');count()});
+  count();
+
+  // progreso y fase activa
+  var prog=document.getElementById('prog'), links=[].slice.call(document.querySelectorAll('.bar nav a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function onScroll(){
+    var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+    prog.style.width=(Math.min(1,Math.max(0,p))*100)+'%';
+    var cur=-1; secs.forEach(function(s,i){if(s.getBoundingClientRect().top<120)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+  }
+  addEventListener('scroll',onScroll,{passive:true}); onScroll();
+})();
+</script>
+</body>
+</html>
