@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Titanic EDA — Buena vs Mala Práctica</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background: #E8E4DC; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 2rem 1rem 3rem; }
+  .app-title { font-family: 'Cormorant Garamond',Garamond,Georgia,serif; font-style: italic; font-size: 0.9rem; color: #888; margin-bottom: 1.4rem; letter-spacing: 0.06em; }
+  .toolbar { display:flex; align-items:center; justify-content:space-between; width:100%; max-width:920px; margin-bottom:0.9rem; background:#fff; border-radius:10px; padding:0.55rem 0.9rem; box-shadow:0 1px 4px rgba(0,0,0,0.08); }
+  .tg { display:flex; gap:6px; }
+  .tb { padding:5px 14px; border-radius:7px; border:1.5px solid #ddd; background:transparent; font-size:12px; font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; cursor:pointer; transition:all .14s; font-weight:400; }
+  .tb.good.active { background:#1B5E3A; color:white; border-color:#1B5E3A; }
+  .tb.bad.active  { background:#8B2020; color:white; border-color:#8B2020; }
+  .tb:not(.active):hover { background:#f5f5f5; }
+  .ng { display:flex; align-items:center; gap:10px; }
+  .nb { width:30px; height:30px; border-radius:7px; border:1.5px solid #ddd; background:transparent; cursor:pointer; font-size:13px; display:flex; align-items:center; justify-content:center; font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; transition:background .1s; }
+  .nb:hover { background:#f5f5f5; }
+  .sc { font-size:12px; color:#888; min-width:54px; text-align:center; }
+  .ml { font-size:11px; text-transform:uppercase; letter-spacing:.08em; font-weight:500; }
+  .ml.good { color:#1B5E3A; } .ml.bad { color:#8B2020; }
+
+  .sw { width:100%; max-width:920px; aspect-ratio:16/9; border-radius:10px; overflow:hidden; box-shadow:0 6px 28px rgba(0,0,0,0.18); position:relative; }
+  .sl { width:100%; height:100%; display:none; position:absolute; top:0; left:0; }
+  .sl.active { display:flex; }
+
+  /* ── GOOD slides ── */
+  .g { background:#FAFAF8; color:#0D1B2A; flex-direction:column; }
+
+  .g-cover { background:#0D1B2A; color:#FAFAF8; flex-direction:column; align-items:center; justify-content:center; padding:8% 12%; text-align:center; }
+  .cey { font-family:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; font-size:clamp(8px,1vw,11px); text-transform:uppercase; letter-spacing:.2em; color:rgba(255,255,255,0.35); margin-bottom:1.6em; }
+  .ct  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-style:italic; font-size:clamp(28px,5.5vw,62px); font-weight:400; line-height:1.1; color:#FAFAF8; margin-bottom:.45em; }
+  .cs  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-size:clamp(12px,1.6vw,18px); color:rgba(255,255,255,0.45); font-style:italic; margin-bottom:2.4em; }
+  .cr  { width:60px; height:1px; background:rgba(255,255,255,0.18); margin:0 auto 2em; }
+  .cd  { font-size:clamp(8px,0.9vw,10px); color:rgba(255,255,255,0.28); text-transform:uppercase; letter-spacing:.14em; }
+
+  .gh  { padding:5% 8% 0; flex-shrink:0; }
+  .ghl { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-style:italic; font-size:clamp(13px,2vw,23px); font-weight:500; line-height:1.28; color:#0D1B2A; text-align:center; max-width:86%; margin:0 auto; }
+  .gr  { width:36px; height:2px; background:#1B5E3A; margin:.7em auto 0; border-radius:1px; }
+  .gb  { flex:1; padding:0 8% 5%; display:flex; align-items:center; justify-content:center; }
+  .gsrc { padding:0 8% 1.2%; font-size:clamp(9px,0.9vw,11px); color:rgba(13,27,42,0.6); letter-spacing:.03em; flex-shrink:0; }
+
+  /* slide 1 summary */
+  .sg { display:grid; grid-template-columns:1fr 1px 1fr; width:100%; height:100%; align-items:center; }
+  .sl-q { padding-right:7%; }
+  .sq  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-style:italic; font-size:clamp(11px,1.5vw,17px); line-height:1.65; color:#0D1B2A; }
+  .sq strong { font-style:normal; font-weight:600; }
+  .sdiv { background:#D4C5A9; align-self:stretch; }
+  .sl-r { padding-left:7%; display:flex; flex-direction:column; justify-content:center; }
+  .si  { display:flex; align-items:flex-start; gap:9px; padding:.7em 0; border-bottom:.5px solid #ECE8DF; font-size:clamp(9px,1.1vw,12px); color:#2A3A4A; line-height:1.45; }
+  .si:last-child { border-bottom:none; }
+  .sd  { width:6px; height:6px; border-radius:50%; background:#1B5E3A; margin-top:4px; flex-shrink:0; }
+
+  /* ships slide */
+  .ships { display:grid; grid-template-columns:repeat(3,1fr); width:100%; height:78%; }
+  .sc2 { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:4% 3%; border-right:.5px solid #E0DBD1; position:relative; }
+  .sc2:last-child { border-right:none; }
+  .sy  { font-size:clamp(10px,1vw,12px); text-transform:uppercase; letter-spacing:.12em; color:rgba(13,27,42,0.6); margin-bottom:.8em; }
+  .sn  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-size:clamp(13px,1.8vw,20px); font-weight:600; color:#0D1B2A; margin-bottom:.6em; text-align:center; }
+  .sp  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-size:clamp(34px,6vw,68px); font-weight:600; line-height:1; margin-bottom:.12em; }
+  .sp.lo { color:#1F4E79; } .sp.mi { color:#8A8F94; } .sp.hi { color:#8A8F94; }
+  .slb { font-size:clamp(10px,1vw,12px); text-transform:uppercase; letter-spacing:.1em; color:rgba(13,27,42,0.6); }
+  .sln { position:absolute; bottom:0; left:10%; right:10%; height:3px; border-radius:2px; }
+  .sln.lo { background:#1F4E79; } .sln.mi { background:#C9CCCF; } .sln.hi { background:#C9CCCF; }
+
+  /* bar chart */
+  .hbc { width:100%; display:flex; flex-direction:column; gap:0; }
+  .hr  { display:flex; align-items:center; gap:0; padding:.6em 0; border-bottom:.5px solid #F0EBE0; }
+  .hr:last-child { border-bottom:none; }
+  .hl2 { width:18%; font-size:clamp(11px,1.2vw,14px); color:rgba(13,27,42,0.75); text-align:right; padding-right:3%; flex-shrink:0; }
+  .ht  { flex:1; height:clamp(16px,3vw,28px); background:#F0EBE0; border-radius:2px; overflow:hidden; }
+  .hf  { height:100%; border-radius:2px; display:flex; align-items:center; justify-content:flex-end; padding-right:8px; font-size:clamp(11px,1.2vw,14px); font-weight:500; white-space:nowrap; }
+  .hf.green { background:#1F4E79; color:#fff; }
+  .hf.gray  { background:#9BA0A5; color:#fff; }
+  .hf.red  { background:#1F4E79; color:#fff; }
+  .hf.amber { background:#9BA0A5; color:#fff; }
+  .myl { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-size:clamp(12px,1.6vw,18px); font-weight:600; letter-spacing:.06em; color:#1F4E79; text-align:center; margin-top:1em; }
+
+  /* stacked bars */
+  .stk-sec { margin-bottom:1.2em; }
+  .stk-who { font-size:clamp(10px,1vw,12px); text-transform:uppercase; letter-spacing:.1em; color:rgba(13,27,42,0.65); margin-bottom:.4em; font-weight:500; }
+  .stk-bar { display:flex; height:clamp(22px,3.5vw,34px); border-radius:2px; overflow:hidden; width:100%; }
+  .seg     { display:flex; align-items:center; justify-content:center; font-size:clamp(10px,1.1vw,13px); font-weight:500; color:#fff; white-space:nowrap; }
+  .c1 { background:#1F4E79; } .c2 { background:#9BA0A5; } .c3 { background:#C47A20; }
+  .stk-leg { display:flex; gap:1.5em; margin-top:1.2em; justify-content:center; }
+  .li  { display:flex; align-items:center; gap:5px; font-size:clamp(10px,1vw,12px); color:rgba(13,27,42,0.7); }
+  .ld  { width:10px; height:10px; border-radius:2px; }
+  .ins { background:#F0FAF4; border-left:3px solid #1B5E3A; border-radius:0 4px 4px 0; padding:4% 5%; margin-top:1.1em; font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-style:italic; font-size:clamp(10px,1.2vw,14px); color:#1B5E3A; line-height:1.5; }
+
+
+  /* port grid */
+  .ports { display:grid; grid-template-columns:repeat(3,1fr); width:100%; }
+  .pc  { padding:3% 4%; border-right:.5px solid #E0DBD1; display:flex; flex-direction:column; justify-content:center; }
+  .pc:last-child { border-right:none; }
+  .pn  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-size:clamp(12px,1.6vw,18px); font-weight:600; color:#0D1B2A; margin-bottom:.1em; }
+  .pco { font-size:clamp(10px,1vw,12px); color:rgba(13,27,42,0.6); text-transform:uppercase; letter-spacing:.1em; margin-bottom:.8em; }
+  .pp  { font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-size:clamp(26px,4.5vw,50px); font-weight:600; line-height:1; margin-bottom:.12em; }
+  .ppl { font-size:clamp(10px,1vw,12px); text-transform:uppercase; letter-spacing:.1em; color:rgba(13,27,42,0.6); margin-bottom:1em; }
+  .pbr { display:flex; flex-direction:column; gap:7px; }
+  .prow { display:flex; align-items:center; gap:6px; font-size:clamp(10px,1vw,12px); color:rgba(13,27,42,0.75); }
+  .pbk  { flex:1; height:9px; background:#F0EBE0; border-radius:2px; overflow:hidden; }
+  .pbi  { height:100%; border-radius:2px; }
+
+
+  /* ── BAD slides ── */
+  .bad { background:#fff; color:#222; flex-direction:column; font-family:Arial,sans-serif; }
+  .bh  { background:linear-gradient(135deg,#003399 0%,#9900cc 50%,#ff0066 100%); padding:clamp(5px,1.1vw,11px) 16px; color:white; font-size:clamp(9px,1.35vw,14px); font-weight:bold; display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+  .bb  { flex:1; padding:clamp(6px,1.1vw,11px) clamp(10px,1.4vw,15px); overflow:hidden; }
+  .bf  { background:#fffbcc; border-top:2px dashed #ffcc00; padding:4px 14px; font-size:clamp(6px,.78vw,9px); color:#555; font-style:italic; display:flex; align-items:center; gap:5px; flex-wrap:wrap; flex-shrink:0; }
+  .et  { display:inline-block; background:#cc2222; color:white; border-radius:3px; padding:1px 5px; font-size:clamp(6px,.68vw,8px); font-weight:bold; font-style:normal; }
+  .bp  { border-radius:50%; transform:rotateX(28deg); filter:drop-shadow(3px 5px 6px rgba(0,0,0,0.3)); }
+  .bsb { font-size:clamp(7px,.85vw,10px); color:#666; margin-bottom:5px; font-style:italic; }
+  .btbl { width:100%; border-collapse:collapse; font-size:clamp(6px,.72vw,8px); }
+  .btbl th { background:#003399; color:white; padding:2px 4px; text-align:left; }
+  .btbl td { padding:2px 4px; border:1px solid #ddd; }
+  .btbl tr:nth-child(even) td { background:#f0f0ff; }
+  .btbl tr:nth-child(odd)  td { background:#fff0e0; }
+  .bbw { display:flex; align-items:flex-end; gap:6px; padding:0 4px; border-bottom:2px solid #333; border-left:2px solid #333; }
+  .bbc { display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:2px; flex:1; height:100%; }
+  .bbv { font-size:clamp(6px,.68vw,8px); font-weight:bold; }
+  .bbf { width:100%; border-radius:4px 4px 0 0; position:relative; }
+  .bbf::after  { content:''; position:absolute; top:0; right:-4px; width:4px; height:100%; background:rgba(0,0,0,0.22); border-radius:0 2px 0 0; }
+  .bbf::before { content:''; position:absolute; top:-4px; left:0; right:-4px; height:4px; background:rgba(255,255,255,0.25); border-radius:2px; }
+  .bbl { font-size:clamp(5px,.62vw,7px); text-align:center; color:#444; word-break:break-word; max-width:100%; }
+  .bsc { position:relative; border:1px solid #ccc; border-radius:3px; background:#f8f8ff; overflow:hidden; }
+  .dot { position:absolute; width:7px; height:7px; border-radius:50%; transform:translate(-50%,-50%); }
+
+  /* info bar */
+  .ib  { display:flex; width:100%; max-width:920px; margin-top:.8rem; gap:.8rem; }
+  .ic  { flex:1; background:white; border-radius:8px; padding:.7rem 1rem; box-shadow:0 1px 4px rgba(0,0,0,0.08); font-size:11px; color:#555; line-height:1.5; }
+  .ic strong { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.07em; margin-bottom:3px; font-weight:500; }
+  .ic.good strong { color:#1B5E3A; } .ic.bad strong { color:#8B2020; }
+</style>
+</head>
+<body>
+
+<p class="app-title">Titanic EDA · Buena vs Mala Práctica</p>
+
+<div class="toolbar">
+  <div class="tg">
+    <button class="tb good active" onclick="setMode('good')">✓ Buena práctica</button>
+    <button class="tb bad"  onclick="setMode('bad')">✗ Mala práctica</button>
+  </div>
+  <div class="ng">
+    <button class="nb" onclick="prev()">←</button>
+    <span class="sc" id="counter">Portada</span>
+    <button class="nb" onclick="next()">→</button>
+  </div>
+  <span class="ml good" id="mlabel">Buena práctica</span>
+</div>
+
+<div class="sw">
+
+<!-- ═══ PORTADA GOOD ═══ -->
+<div class="sl g g-cover active" id="gP">
+  <span class="cey">Análisis Exploratorio de Datos</span>
+  <h1 class="ct">Titanic</h1>
+  <p class="cs">Quién sobrevivió y por qué</p>
+  <div class="cr"></div>
+  <span class="cd">Dataset Kaggle · n = 891</span>
+</div>
+
+<!-- ═══ PORTADA BAD ═══ -->
+<div class="sl bad" id="bP" style="display:none; flex-direction:column;">
+  <div class="bh">
+    <span>🚢 TITANIC SURVIVAL ANALYSIS 2025 — EXPLORATORY DATA ANALYSIS FULL REPORT v2.1</span>
+    <span style="font-size:clamp(7px,.78vw,9px); opacity:.8;">PowerPoint Pro™</span>
+  </div>
+  <div class="bb" style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; position:relative; overflow:hidden;">
+    <div style="font-size:clamp(18px,3.8vw,42px); font-weight:900; color:#003399; text-shadow:3px 3px 0 #9900cc; letter-spacing:2px; text-align:center;">TITANIC SURVIVAL ANALYSIS</div>
+    <div style="font-size:clamp(9px,1.3vw,14px); color:#666; font-style:italic; text-align:center; max-width:80%;">A comprehensive multi-variable statistical exploration of the RMS Titanic maritime disaster dataset including survival rates, class analysis, gender demographics, embarkation ports and more</div>
+    <div style="display:flex; gap:10px; margin-top:6px; flex-wrap:wrap; justify-content:center;">
+      <div style="background:#003399;color:white;padding:5px 12px;border-radius:20px;font-size:clamp(7px,.9vw,10px);">📊 Data Science</div>
+      <div style="background:#9900cc;color:white;padding:5px 12px;border-radius:20px;font-size:clamp(7px,.9vw,10px);">🚢 Maritime</div>
+      <div style="background:#cc0000;color:white;padding:5px 12px;border-radius:20px;font-size:clamp(7px,.9vw,10px);">💀 Tragedy</div>
+      <div style="background:#ff6600;color:white;padding:5px 12px;border-radius:20px;font-size:clamp(7px,.9vw,10px);">📈 Stats</div>
+    </div>
+    <div style="position:absolute;font-size:clamp(40px,8vw,80px);opacity:.05;top:5%;left:2%;">🚢</div>
+    <div style="position:absolute;font-size:clamp(25px,5vw,50px);opacity:.05;bottom:8%;right:4%;">💀</div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ SIN MENSAJE</span> La portada no anticipa qué se va a contar.
+    <span class="et" style="margin-left:5px;">✗ EXCESO</span> Emojis, colores, tags — todo compite sin jerarquía.
+    <span class="et" style="margin-left:5px;">✗ TONO</span> Inglés y español mezclados sin criterio.
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 1 GOOD — Summary ═══ -->
+<div class="sl g" id="g1" style="display:none; flex-direction:column;">
+  <div class="gh" style="padding-top:4%;">
+    <p style="font-family:'Cormorant Garamond',Garamond,Georgia,serif; font-style:italic; font-size:clamp(9px,.95vw,11px); color:rgba(13,27,42,0.38); text-align:center;">
+      En este caso abrimos con las conclusiones. En un EDA estándar, este slide sería contexto y objetivos del análisis.
+    </p>
+  </div>
+  <div class="gb" style="padding-top:2%;">
+    <div class="sg">
+      <div class="sl-q">
+        <p class="sq">El Titanic tuvo una mortalidad muy alta. Se cumplió el <strong>«mujeres y niños primero»</strong> (sobrevivió el 76 % de las mujeres y el 59 % de los niños, frente al 16 % de los hombres), pero <strong>la clase del pasaje también marcó diferencias importantes</strong>.</p>
+      </div>
+      <div class="sdiv"></div>
+      <div class="sl-r">
+        <div class="si"><div class="sd"></div><span>La tasa de mortalidad fue alta... sobre todo en los hombres frente a mujeres y niños.</span></div>
+        <div class="si"><div class="sd"></div><span>Pero también influyó significativamente la clase en la que se viajaba.</span></div>
+        <div class="si"><div class="sd"></div><span>Las diferencias entre puertos de embarque se explican en buena parte por la clase del pasaje que subió en cada uno.</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="gsrc">Fuente: Dataset Titanic (Kaggle). n=891 pasajeros.</div>
+</div>
+
+<!-- ═══ SLIDE 1 BAD ═══ -->
+<div class="sl bad" id="b1" style="display:none;">
+  <div class="bh"><span>Slide 1: Introducción y contexto histórico del hundimiento del RMS Titanic en 1912</span></div>
+  <div class="bb" style="display:flex; gap:8px; overflow:hidden;">
+    <div style="flex:.8; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;">
+      <div class="bp" style="width:min(120px,18vw);height:min(120px,18vw);background:conic-gradient(#ff0000 0deg 50deg,#ff6600 50deg 95deg,#ffcc00 95deg 150deg,#00cc00 150deg 185deg,#0066ff 185deg 250deg,#9900cc 250deg 310deg,#ff66cc 310deg 360deg);"></div>
+      <div style="display:flex;flex-wrap:wrap;gap:3px;max-width:155px;justify-content:center;font-size:clamp(5px,.62vw,7px);">
+        <span>🔴 NoSurv.M.1st</span><span>🟠 NoSurv.M.2nd</span><span>🟡 NoSurv.M.3rd</span>
+        <span>🟢 Surv.F.1st</span><span>🔵 NoSurv.F</span><span>🟣 Surv.M.1st</span><span>🩷 Children</span>
+      </div>
+    </div>
+    <div style="flex:1.4; display:flex; flex-direction:column; gap:4px; overflow:hidden;">
+      <div class="bsb">A continuación se presenta el análisis completo de todas las variables disponibles en el dataset del Titanic con sus estadísticos descriptivos</div>
+      <div style="font-size:clamp(7px,.78vw,9px);color:#333;border-left:3px solid #ccc;padding-left:5px;line-height:1.7;margin-bottom:4px;">El RMS Titanic fue un transatlántico británico que naufragó en la noche del 14 al 15 de abril de 1912 en el océano Atlántico norte, tras chocar con un iceberg durante su viaje inaugural desde Southampton a la ciudad de Nueva York.</div>
+      <table class="btbl">
+        <tr><th>Variable</th><th>Tipo</th><th>Nulos</th><th>Unique</th><th>Media</th><th>Std</th><th>Min</th><th>Max</th></tr>
+        <tr><td>survived</td><td>int</td><td>0</td><td>2</td><td>0.384</td><td>0.487</td><td>0</td><td>1</td></tr>
+        <tr><td>pclass</td><td>int</td><td>0</td><td>3</td><td>2.308</td><td>0.836</td><td>1</td><td>3</td></tr>
+        <tr><td>age</td><td>float</td><td>177</td><td>88</td><td>29.69</td><td>14.52</td><td>0.42</td><td>80</td></tr>
+        <tr><td>sibsp</td><td>int</td><td>0</td><td>7</td><td>0.523</td><td>1.103</td><td>0</td><td>8</td></tr>
+        <tr><td>fare</td><td>float</td><td>0</td><td>248</td><td>32.20</td><td>49.69</td><td>0</td><td>512</td></tr>
+      </table>
+    </div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ SIN MENSAJE</span> No hay conclusión ni titular claro.
+    <span class="et" style="margin-left:5px;">✗ TARTA 3D</span> 7 segmentos, ilegible — imposible comparar.
+    <span class="et" style="margin-left:5px;">✗ DATA DUMP</span> Tabla de estadísticos que nadie lee en una presentación oral.
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 2 GOOD — Mortalidad ═══ -->
+<div class="sl g" id="g2" style="display:none; flex-direction:column;">
+  <div class="gh" style="padding-top:5%;">
+    <h2 class="ghl">El hundimiento del Titanic está considerado una gran tragedia, entre otras cosas, por su baja tasa de supervivencia</h2>
+    <div class="gr"></div>
+  </div>
+  <div class="gb">
+    <div class="ships">
+      <div class="sc2">
+        <span class="sy">1912</span>
+        <span class="sn">Titanic</span>
+        <span class="sp lo">32%</span>
+        <span class="slb">supervivencia</span>
+        <div class="sln lo"></div>
+      </div>
+      <div class="sc2">
+        <span class="sy">1915</span>
+        <span class="sn">Lusitania</span>
+        <span class="sp mi">39%</span>
+        <span class="slb">supervivencia</span>
+        <div class="sln mi"></div>
+      </div>
+      <div class="sc2">
+        <span class="sy">1956</span>
+        <span class="sn">Andrea Doria</span>
+        <span class="sp hi">97%</span>
+        <span class="slb">supervivencia</span>
+        <div class="sln hi"></div>
+      </div>
+    </div>
+  </div>
+  <div class="gsrc">Fuente: registros históricos de los tres desastres. Se presentan como marco de referencia comparativo.</div>
+</div>
+
+<!-- ═══ SLIDE 2 BAD ═══ -->
+<div class="sl bad" id="b2" style="display:none;">
+  <div class="bh"><span>Datos de supervivencia del Titanic — Análisis Estadístico Completo con Comparativas</span></div>
+  <div class="bb" style="display:flex; gap:8px; overflow:hidden;">
+    <div style="flex:1; display:flex; flex-direction:column;">
+      <div style="font-size:clamp(7px,.78vw,9px);font-weight:bold;text-align:center;color:#003399;margin-bottom:4px;">Survival Comparison (%)</div>
+      <div class="bbw" style="flex:1;align-items:flex-end;gap:4px;">
+        <div class="bbc"><div class="bbv" style="color:red;">32%</div><div class="bbf" style="height:32%;background:#ff3333;"></div><div class="bbl">Titanic<br>1912</div></div>
+        <div class="bbc"><div class="bbv" style="color:orange;">39%</div><div class="bbf" style="height:39%;background:#ff9900;"></div><div class="bbl">Lusitania<br>1915</div></div>
+        <div class="bbc"><div class="bbv" style="color:green;">97%</div><div class="bbf" style="height:97%;background:#00cc00;"></div><div class="bbl">Andrea<br>Doria 56</div></div>
+        <div class="bbc"><div class="bbv" style="color:blue;">61.6%</div><div class="bbf" style="height:61.6%;background:#0066ff;"></div><div class="bbl">Titanic<br>Mortality</div></div>
+        <div class="bbc"><div class="bbv" style="color:#9900cc;">38.4%</div><div class="bbf" style="height:38.4%;background:#9900cc;"></div><div class="bbl">Titanic<br>Survivors</div></div>
+      </div>
+    </div>
+    <div style="flex:.9;display:flex;flex-direction:column;gap:6px;justify-content:center;">
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="font-size:clamp(7px,.78vw,9px);font-weight:bold;margin-bottom:3px;color:#cc0000;">Titanic (detalle)</div>
+        <div class="bp" style="width:min(75px,11vw);height:min(75px,11vw);background:conic-gradient(#ff0000 0deg 222deg,#00cc00 222deg 360deg);"></div>
+        <div style="font-size:clamp(6px,.62vw,7px);margin-top:3px;text-align:center;">🔴 Died: 61.6% &nbsp; 🟢 Survived: 38.4%</div>
+      </div>
+      <ul style="font-size:clamp(6px,.72vw,8px);color:#333;padding-left:11px;line-height:1.8;list-style:disc;">
+        <li>Total a bordo: 2.224 personas</li><li>Fallecidos: 1.502 (67.5%)</li>
+        <li>Supervivientes: 722 (32.5%)</li><li>Muestra training: n=891</li>
+        <li>Muestra test: n=418</li><li>Variables: 12</li><li>Nulos en Age: 177</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ SIN MENSAJE</span> El título no comunica ninguna conclusión.
+    <span class="et" style="margin-left:5px;">✗ DUPLICADO</span> La barra azul y morada repiten lo que ya muestra la tarta.
+    <span class="et" style="margin-left:5px;">✗ 3D</span> El relieve distorsiona la percepción del área de la tarta.
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 3 GOOD — Género ═══ -->
+<div class="sl g" id="g3" style="display:none; flex-direction:column;">
+  <div class="gh" style="padding-top:5%;">
+    <h2 class="ghl">Sobre todo, la tasa de supervivencia fue muy inferior entre los hombres que entre mujeres y niños</h2>
+    <div class="gr"></div>
+  </div>
+  <div class="gb" style="flex-direction:column;justify-content:center;gap:0;">
+    <div class="hbc" style="width:74%;margin:0 auto;">
+      <div class="hr"><span class="hl2">Hombres</span><div class="ht"><div class="hf red" style="width:16.4%;">16.4%</div></div></div>
+      <div class="hr"><span class="hl2">Niños</span><div class="ht"><div class="hf amber" style="width:59%;">59.0%</div></div></div>
+      <div class="hr"><span class="hl2">Mujeres</span><div class="ht"><div class="hf gray" style="width:75.6%;">75.6%</div></div></div>
+    </div>
+    <p class="myl">MUJERES Y NIÑOS PRIMERO</p>
+  </div>
+  <div class="gsrc">Fuente: Dataset Titanic. Tasas de supervivencia por grupo (who: man / child / woman). n=891.</div>
+</div>
+
+<!-- ═══ SLIDE 3 BAD ═══ -->
+<div class="sl bad" id="b3" style="display:none;">
+  <div class="bh"><span>Slide 3: Análisis por Sexo y Edad — Relación con Supervivencia del Pasajero</span></div>
+  <div class="bb" style="display:flex;gap:8px;overflow:hidden;">
+    <div style="flex:1.2;display:flex;flex-direction:column;overflow:hidden;">
+      <div style="font-size:clamp(7px,.78vw,9px);font-weight:bold;text-align:center;color:#003399;margin-bottom:3px;">Survival Rate by Group (line chart)</div>
+      <svg viewBox="0 0 280 160" style="width:100%;flex:1;" xmlns="http://www.w3.org/2000/svg">
+        <line x1="35" y1="10" x2="35" y2="140" stroke="#aaa" stroke-width="1"/>
+        <line x1="35" y1="140" x2="275" y2="140" stroke="#aaa" stroke-width="1"/>
+        <line x1="35" y1="50" x2="275" y2="50" stroke="#eee" stroke-dasharray="3,3"/>
+        <line x1="35" y1="90" x2="275" y2="90" stroke="#eee" stroke-dasharray="3,3"/>
+        <polyline points="80,116 165,70 250,46" fill="none" stroke="#ff0000" stroke-width="2.5"/>
+        <circle cx="80" cy="116" r="4" fill="#ff0000"/>
+        <circle cx="165" cy="70" r="4" fill="#ff0000"/>
+        <circle cx="250" cy="46" r="4" fill="#ff0000"/>
+        <polyline points="80,120 165,90 250,60" fill="none" stroke="#0000ff" stroke-width="2" stroke-dasharray="4,2"/>
+        <circle cx="80" cy="120" r="4" fill="#0000ff"/>
+        <circle cx="165" cy="90" r="4" fill="#0000ff"/>
+        <circle cx="250" cy="60" r="4" fill="#0000ff"/>
+        <text x="80" y="155" text-anchor="middle" font-size="9" fill="#333">man</text>
+        <text x="165" y="155" text-anchor="middle" font-size="9" fill="#333">child</text>
+        <text x="250" y="155" text-anchor="middle" font-size="9" fill="#333">woman</text>
+        <text x="33" y="52" text-anchor="end" font-size="7" fill="#666">75%</text>
+        <text x="33" y="92" text-anchor="end" font-size="7" fill="#666">50%</text>
+        <text x="33" y="132" text-anchor="end" font-size="7" fill="#666">25%</text>
+        <text x="80" y="108" text-anchor="middle" font-size="7" fill="#ff0000">16.4%</text>
+        <text x="165" y="62" text-anchor="middle" font-size="7" fill="#ff0000">59.0%</text>
+        <text x="250" y="38" text-anchor="middle" font-size="7" fill="#ff0000">75.6%</text>
+        <rect x="90" y="55" width="100" height="36" fill="white" stroke="#ccc" stroke-width=".5"/>
+        <line x1="95" y1="65" x2="108" y2="65" stroke="#ff0000" stroke-width="2"/>
+        <text x="111" y="69" font-size="7" fill="#333">Survived (%)</text>
+        <line x1="95" y1="80" x2="108" y2="80" stroke="#0000ff" stroke-width="2" stroke-dasharray="3,2"/>
+        <text x="111" y="84" font-size="7" fill="#333">Not survived (%)</text>
+      </svg>
+    </div>
+    <div style="flex:.8;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;">
+      <div style="font-size:clamp(7px,.78vw,9px);font-weight:bold;color:#9900cc;">Children detail</div>
+      <div class="bp" style="width:min(70px,10vw);height:min(70px,10vw);background:conic-gradient(#00cc00 0deg 212deg,#ff9900 212deg 360deg);"></div>
+      <div style="font-size:clamp(5px,.6vw,7px);text-align:center;">🟢 Surv: 59.0%<br>🟠 Died: 41.0%<br><span style="color:#aaa;">*puede variar</span></div>
+      <ul style="font-size:clamp(6px,.7vw,8px);list-style:disc;padding-left:10px;color:#444;line-height:1.8;">
+        <li>Mujeres superan a niños</li>
+        <li>Hombres tienen menor tasa</li>
+        <li>Diferencia significativa</li>
+        <li>Ver Anexo para detalle</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ TIPO INCORRECTO</span> Líneas uniendo categorías nominales implican continuidad — no tiene sentido.
+    <span class="et" style="margin-left:5px;">✗ REDUNDANTE</span> La tarta repite los mismos datos del gráfico de líneas.
+    <span class="et" style="margin-left:5px;">✗ SIN MENSAJE</span> ¿Cuál es la conclusión? No aparece en ningún sitio.
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 4 GOOD — Clase ═══ -->
+<div class="sl g" id="g4" style="display:none; flex-direction:column;">
+  <div class="gh" style="padding-top:5%;">
+    <h2 class="ghl">Pero hubo otro factor que influyó significativamente... la clase del pasaje</h2>
+    <div class="gr"></div>
+  </div>
+  <div class="gb" style="flex-direction:column;">
+    <div style="width:74%;margin:0 auto;width:100%;padding:0 13%;">
+      <p style="font-size:clamp(7px,.85vw,10px);text-transform:uppercase;letter-spacing:.1em;color:rgba(13,27,42,0.38);margin-bottom:1em;text-align:center;font-weight:500;">Ratio de supervivencia de los hombres en función de su clase</p>
+      <div class="hbc">
+        <div class="hr"><span class="hl2">1.ª clase</span><div class="ht"><div class="hf green" style="width:35.3%;">35.3%</div></div></div>
+        <div class="hr"><span class="hl2">2.ª clase</span><div class="ht"><div class="hf gray" style="width:8.1%;">8.1%</div></div></div>
+        <div class="hr"><span class="hl2">3.ª clase</span><div class="ht"><div class="hf gray" style="width:11.9%;">11.9%</div></div></div>
+      </div>
+      <p style="font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-style:italic;font-size:clamp(11px,1.3vw,15px);color:rgba(13,27,42,0.45);text-align:center;margin-top:1.1em;">Un hombre de 1.ª clase sobrevivió tres veces más que uno de 3.ª (35 % frente a 12 %).</p>
+    </div>
+  </div>
+  <div class="gsrc">Fuente: Dataset Titanic. Hombres adultos únicamente (who = man). n=537.</div>
+</div>
+
+<!-- ═══ SLIDE 4 BAD ═══ -->
+<div class="sl bad" id="b4" style="display:none;">
+  <div class="bh"><span>Cross-variable Analysis: Pclass × Sex × Survived — Comprehensive Breakdown</span></div>
+  <div class="bb" style="display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;overflow:hidden;">
+    <div style="flex:1;min-width:130px;border:1px solid #ddd;border-radius:3px;padding:5px;display:flex;flex-direction:column;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;color:#003399;margin-bottom:3px;">Scatter: Age vs Fare by Pclass</div>
+      <div class="bsc" style="flex:1;min-height:65px;">
+        <div class="dot" style="left:20%;top:80%;background:#ff0000;"></div><div class="dot" style="left:35%;top:60%;background:#ff9900;"></div>
+        <div class="dot" style="left:50%;top:30%;background:#0066ff;"></div><div class="dot" style="left:70%;top:20%;background:#0066ff;"></div>
+        <div class="dot" style="left:80%;top:50%;background:#ff0000;"></div><div class="dot" style="left:25%;top:40%;background:#ff9900;"></div>
+        <div class="dot" style="left:60%;top:70%;background:#ff0000;"></div><div class="dot" style="left:45%;top:50%;background:#ff9900;"></div>
+        <div class="dot" style="left:15%;top:15%;background:#0066ff;"></div>
+        <svg viewBox="0 0 100 100" style="position:absolute;top:0;left:0;width:100%;height:100%;"><text x="1" y="98" font-size="6" fill="#aaa">Age →</text></svg>
+      </div>
+      <div style="font-size:clamp(5px,.6vw,7px);color:#666;margin-top:2px;text-align:center;">🔴 3rd · 🟠 2nd · 🔵 1st</div>
+    </div>
+    <div style="flex:1.4;min-width:170px;border:1px solid #ddd;border-radius:3px;padding:5px;overflow:auto;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;color:#cc0000;margin-bottom:3px;">Data Table: Men by Class</div>
+      <table class="btbl">
+        <tr><th>Pclass</th><th>Surv=0</th><th>Surv=1</th><th>Total</th><th>Rate</th><th>%Dataset</th></tr>
+        <tr><td>First</td><td>77</td><td>42</td><td>119</td><td>35.29%</td><td>13.35%</td></tr>
+        <tr><td>Second</td><td>91</td><td>8</td><td>99</td><td>8.08%</td><td>11.11%</td></tr>
+        <tr><td>Third</td><td>281</td><td>38</td><td>319</td><td>11.91%</td><td>35.80%</td></tr>
+        <tr><td><b>Total</b></td><td>449</td><td>88</td><td>537</td><td>16.39%</td><td>60.27%</td></tr>
+      </table>
+      <ul style="font-size:clamp(5px,.62vw,7px);padding-left:9px;margin-top:4px;color:#444;list-style:disc;line-height:1.8;">
+        <li>1ª clase: mayor supervivencia</li><li>p &lt; 0.001 (chi-cuadrado)</li><li>Cramér's V = 0.17</li>
+      </ul>
+    </div>
+    <div style="flex:.85;min-width:100px;border:1px solid #ddd;border-radius:3px;padding:5px;display:flex;flex-direction:column;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;color:#9900cc;text-align:center;margin-bottom:3px;">Bar Chart</div>
+      <div class="bbw" style="flex:1;align-items:flex-end;gap:4px;">
+        <div class="bbc"><div class="bbv" style="color:blue;">35.3%</div><div class="bbf" style="height:35.3%;background:#0066ff;"></div><div class="bbl">1st</div></div>
+        <div class="bbc"><div class="bbv" style="color:green;">8.1%</div><div class="bbf" style="height:8.1%;background:#00cc00;"></div><div class="bbl">2nd</div></div>
+        <div class="bbc"><div class="bbv" style="color:red;">11.9%</div><div class="bbf" style="height:11.9%;background:#ff3333;"></div><div class="bbl">3rd</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ 3 VISUALIZACIONES</span> Scatter + tabla + barras para la misma información — ninguna cuenta la historia.
+    <span class="et" style="margin-left:5px;">✗ SCATTER INÚTIL</span> Age vs Fare no muestra nada relevante para este mensaje.
+    <span class="et" style="margin-left:5px;">✗ SIN MENSAJE</span> Título técnico, sin conclusión visible.
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 5 GOOD — Clase explica diferencias ═══ -->
+<div class="sl g" id="g5" style="display:none; flex-direction:column;">
+  <div class="gh" style="padding-top:4%;">
+    <h2 class="ghl">... tanto como para explicar la diferencia entre mujeres y niños</h2>
+    <div class="gr"></div>
+  </div>
+  <div class="gb" style="flex-direction:column;gap:0;">
+    <div style="width:100%;padding:0 8%;">
+      <p style="font-size:clamp(7px,.85vw,10px);text-transform:uppercase;letter-spacing:.1em;color:rgba(13,27,42,0.38);margin-bottom:.9em;text-align:center;font-weight:500;">Distribución de clase del pasaje — Niños vs Mujeres</p>
+      <div class="stk-sec">
+        <p class="stk-who">Niños</p>
+        <div class="stk-bar"><div class="seg c1" style="width:7%;">7%</div><div class="seg c2" style="width:23%;">23%</div><div class="seg c3" style="width:70%;">70%</div></div>
+      </div>
+      <div class="stk-sec">
+        <p class="stk-who">Mujeres</p>
+        <div class="stk-bar"><div class="seg c1" style="width:34%;">34%</div><div class="seg c2" style="width:24%;">24%</div><div class="seg c3" style="width:42%;">42%</div></div>
+      </div>
+      <div class="stk-leg">
+        <div class="li"><div class="ld c1"></div>1.ª clase</div>
+        <div class="li"><div class="ld c2"></div>2.ª clase</div>
+        <div class="li"><div class="ld c3"></div>3.ª clase</div>
+      </div>
+      <div class="ins">El 70% de los niños viajaban en 3.ª clase, frente al 42% de las mujeres. La clase del billete, más que la edad, explica buena parte de la diferencia en las tasas de supervivencia.</div>
+    </div>
+  </div>
+  <div class="gsrc">Fuente: Dataset Titanic. Distribución proporcional de clase (who ∈ {child, woman}). n=271 mujeres, n=83 niños.</div>
+</div>
+
+<!-- ═══ SLIDE 5 BAD ═══ -->
+<div class="sl bad" id="b5" style="display:none;">
+  <div class="bh"><span>Slide 5: Distribución de Clase por Grupo Demográfico (Child vs Woman) — Análisis</span></div>
+  <div class="bb" style="display:flex;flex-wrap:wrap;gap:7px;overflow:hidden;align-content:flex-start;">
+    <div style="flex:1;min-width:90px;border:1px solid #ddd;border-radius:3px;padding:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="font-size:clamp(7px,.75vw,9px);font-weight:bold;color:#003399;text-align:center;margin-bottom:4px;">Children<br><span style="font-weight:normal;">n=83</span></div>
+      <div class="bp" style="width:min(65px,9vw);height:min(65px,9vw);background:conic-gradient(#1B5E3A 0deg 25deg,#9BA0A5 25deg 108deg,#C47A20 108deg 360deg);"></div>
+      <div style="font-size:clamp(5px,.6vw,7px);margin-top:4px;text-align:center;line-height:1.6;">🟢 1st: 7%<br>⚪ 2nd: 23%<br>🟠 3rd: 70%</div>
+    </div>
+    <div style="flex:1;min-width:90px;border:1px solid #ddd;border-radius:3px;padding:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="font-size:clamp(7px,.75vw,9px);font-weight:bold;color:#9900cc;text-align:center;margin-bottom:4px;">Women<br><span style="font-weight:normal;">n=314</span></div>
+      <div class="bp" style="width:min(65px,9vw);height:min(65px,9vw);background:conic-gradient(#1B5E3A 0deg 122deg,#9BA0A5 122deg 210deg,#C47A20 210deg 360deg);"></div>
+      <div style="font-size:clamp(5px,.6vw,7px);margin-top:4px;text-align:center;line-height:1.6;">🟢 1st: 34%<br>⚪ 2nd: 24%<br>🟠 3rd: 42%</div>
+    </div>
+    <div style="flex:1.5;min-width:140px;border:1px solid #ddd;border-radius:3px;padding:7px;display:flex;flex-direction:column;justify-content:center;">
+      <div style="font-size:clamp(7px,.78vw,9px);font-weight:bold;color:#cc0000;margin-bottom:4px;">Conclusiones:</div>
+      <ul style="font-size:clamp(6px,.72vw,9px);list-style:disc;padding-left:11px;color:#333;line-height:1.9;">
+        <li>Los niños están más concentrados en 3.ª clase (70%) en comparación con las mujeres (42%)</li>
+        <li>Las mujeres tienen mayor proporción en 1.ª clase (34% vs 7% de los niños)</li>
+        <li>Esto puede explicar parcialmente las diferencias en tasas de supervivencia entre grupos</li>
+        <li>La distribución de clase actúa como variable moderadora o confusora</li>
+        <li>Se recomienda realizar un análisis estratificado para controlar por clase</li>
+        <li>Ver gráfico de barras agrupadas en Anexo II para mayor detalle</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ 2 TARTAS</span> Las proporciones en tartas separadas son incomparables visualmente.
+    <span class="et" style="margin-left:5px;">✗ CONCLUSIÓN ENTERRADA</span> La clave (70% niños en 3ª) está en el bullet 1.
+    <span class="et" style="margin-left:5px;">✗ LONGITUD</span> 6 bullets en presentación oral = nadie los lee.
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 6 GOOD — Puerto ═══ -->
+<div class="sl g" id="g6" style="display:none; flex-direction:column;">
+  <div class="gh" style="padding-top:4%;">
+    <h2 class="ghl">Y la clase del pasaje parece explicar buena parte de las diferencias de supervivencia entre puertos de embarque</h2>
+    <div class="gr"></div>
+  </div>
+  <div class="gb" style="flex-direction:column;gap:0;">
+    <div class="ports" style="height:auto;margin-bottom:.5em;">
+      <div class="pc">
+        <span class="pn">Cherbourg</span>
+        <span class="pco">Francia</span>
+        <span class="pp" style="color:#0D1B2A;">55%</span>
+        <span class="ppl">supervivencia</span>
+        <div class="pbr">
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">1.ª</span><div class="pbk"><div class="pbi c1" style="width:51%;"></div></div><span>51%</span></div>
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">2.ª</span><div class="pbk"><div class="pbi c2" style="width:10%;"></div></div><span>10%</span></div>
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">3.ª</span><div class="pbk"><div class="pbi c3" style="width:39%;"></div></div><span>39%</span></div>
+        </div>
+      </div>
+      <div class="pc">
+        <span class="pn">Queenstown</span>
+        <span class="pco">Irlanda</span>
+        <span class="pp" style="color:#0D1B2A;">39%</span>
+        <span class="ppl">supervivencia</span>
+        <div class="pbr">
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">1.ª</span><div class="pbk"><div class="pbi c1" style="width:3%;"></div></div><span>3%</span></div>
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">2.ª</span><div class="pbk"><div class="pbi c2" style="width:4%;"></div></div><span>4%</span></div>
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">3.ª</span><div class="pbk"><div class="pbi c3" style="width:93%;"></div></div><span>93%</span></div>
+        </div>
+      </div>
+      <div class="pc">
+        <span class="pn">Southampton</span>
+        <span class="pco">Inglaterra</span>
+        <span class="pp" style="color:#0D1B2A;">34%</span>
+        <span class="ppl">supervivencia</span>
+        <div class="pbr">
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">1.ª</span><div class="pbk"><div class="pbi c1" style="width:20%;"></div></div><span>20%</span></div>
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">2.ª</span><div class="pbk"><div class="pbi c2" style="width:25%;"></div></div><span>25%</span></div>
+          <div class="prow"><span style="width:28%;text-align:right;flex-shrink:0;">3.ª</span><div class="pbk"><div class="pbi c3" style="width:55%;"></div></div><span>55%</span></div>
+        </div>
+      </div>
+    </div>
+    <p style="font-family:'Cormorant Garamond',Garamond,Georgia,serif;font-style:italic;font-size:clamp(10px,1.2vw,14px);color:rgba(13,27,42,0.45);text-align:center;padding:0 8%;">Cherbourg embarcó mayor proporción de 1.ª clase (51%) · Queenstown fue casi exclusivamente 3.ª clase (93%)</p>
+  </div>
+  <div class="gsrc">Fuente: Dataset Titanic. Distribución de clase por puerto (embark_town × class). Tasas de supervivencia calculadas por subgrupo.</div>
+</div>
+
+<!-- ═══ SLIDE 6 BAD ═══ -->
+<div class="sl bad" id="b6" style="display:none;">
+  <div class="bh"><span>Slide 6: Puerto de Embarque — Análisis Multi-Variable Completo con Distribuciones y Tasas</span></div>
+  <div class="bb" style="display:flex;flex-wrap:wrap;gap:5px;overflow:hidden;align-content:flex-start;">
+    <div style="flex:1;min-width:85px;border:1px solid #ddd;border-radius:3px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;text-align:center;color:#003399;">Cherbourg<br><span style="font-weight:normal;font-size:.85em;">n=168</span></div>
+      <div class="bp" style="width:min(58px,9vw);height:min(58px,9vw);background:conic-gradient(#00cc00 0deg 199deg,#ff3333 199deg 360deg);margin:4px 0;"></div>
+      <div style="font-size:clamp(5px,.58vw,7px);text-align:center;">🟢 55.36%<br>🔴 44.64%</div>
+    </div>
+    <div style="flex:1;min-width:85px;border:1px solid #ddd;border-radius:3px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;text-align:center;color:#9900cc;">Queenstown<br><span style="font-weight:normal;font-size:.85em;">n=77</span></div>
+      <div class="bp" style="width:min(58px,9vw);height:min(58px,9vw);background:conic-gradient(#00cc00 0deg 140deg,#ff3333 140deg 360deg);margin:4px 0;"></div>
+      <div style="font-size:clamp(5px,.58vw,7px);text-align:center;">🟢 38.96%<br>🔴 61.04%</div>
+    </div>
+    <div style="flex:1;min-width:85px;border:1px solid #ddd;border-radius:3px;padding:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;text-align:center;color:#cc3300;">Southampton<br><span style="font-weight:normal;font-size:.85em;">n=644</span></div>
+      <div class="bp" style="width:min(58px,9vw);height:min(58px,9vw);background:conic-gradient(#00cc00 0deg 121deg,#ff3333 121deg 360deg);margin:4px 0;"></div>
+      <div style="font-size:clamp(5px,.58vw,7px);text-align:center;">🟢 33.70%<br>🔴 66.30%</div>
+    </div>
+    <div style="flex:1.7;min-width:155px;border:1px solid #ddd;border-radius:3px;padding:5px;overflow:auto;">
+      <div style="font-size:clamp(6px,.72vw,8px);font-weight:bold;color:#cc3300;margin-bottom:3px;">Heatmap: Class × Port</div>
+      <table style="width:100%;border-collapse:collapse;font-size:clamp(5px,.6vw,7px);">
+        <tr><th style="background:#333;color:white;padding:2px 3px;">Port</th><th style="background:#003399;color:white;padding:2px 3px;">1st</th><th style="background:#6600aa;color:white;padding:2px 3px;">2nd</th><th style="background:#cc3300;color:white;padding:2px 3px;">3rd</th></tr>
+        <tr><td style="padding:2px 3px;background:#f0f0f0;font-weight:bold;">Cherbourg</td><td style="padding:2px 3px;background:#00cc00;color:white;text-align:center;">50.6%</td><td style="padding:2px 3px;background:#aaccaa;color:white;text-align:center;">10.1%</td><td style="padding:2px 3px;background:#ffaa55;text-align:center;">39.3%</td></tr>
+        <tr><td style="padding:2px 3px;background:#f0f0f0;font-weight:bold;">Queenstown</td><td style="padding:2px 3px;background:#ffcccc;text-align:center;">2.6%</td><td style="padding:2px 3px;background:#ffcccc;text-align:center;">3.9%</td><td style="padding:2px 3px;background:#ff3333;color:white;text-align:center;">93.5%</td></tr>
+        <tr><td style="padding:2px 3px;background:#f0f0f0;font-weight:bold;">Southampton</td><td style="padding:2px 3px;background:#ccffcc;text-align:center;">19.7%</td><td style="padding:2px 3px;background:#aaccaa;color:white;text-align:center;">25.5%</td><td style="padding:2px 3px;background:#ff9900;color:white;text-align:center;">54.8%</td></tr>
+      </table>
+      <ul style="font-size:clamp(5px,.58vw,7px);list-style:disc;padding-left:9px;margin-top:3px;color:#555;line-height:1.7;">
+        <li>Cherbourg: mayor 1ª clase → mayor supervivencia</li><li>Queenstown: casi todo 3ª clase → menor supervivencia</li><li>Southampton: intermedio con n total mayor</li>
+      </ul>
+    </div>
+  </div>
+  <div class="bf">
+    <span class="et">✗ 3 TARTAS</span> Comparar proporciones entre tartas separadas es prácticamente imposible.
+    <span class="et" style="margin-left:5px;">✗ HEATMAP SIN ESCALA</span> Los colores no tienen leyenda ni escala definida.
+    <span class="et" style="margin-left:5px;">✗ SIN MENSAJE</span> El titular no dice cuál es la conclusión.
+  </div>
+</div>
+
+</div><!-- /sw -->
+
+<div class="ib">
+  <div class="ic good" id="igood"><strong>✓ Por qué funciona</strong><span id="greason">–</span></div>
+  <div class="ic bad"  id="ibad"  style="display:none;"><strong>✗ Errores ilustrados</strong><span>Ver etiquetas en rojo al pie de la diapositiva.</span></div>
+</div>
+
+<script>
+  const ids=['P','1','2','3','4','5','6'];
+  let si=0, mode='good';
+  const gr=[
+    'Tipografía pura, sin imágenes de relleno. El serif en cursiva en blanco sobre navy da carácter sin recurrir a elementos generados. La jerarquía es inmediata: título grande, subtítulo pequeño, fuente en gris claro.',
+    'La narrativa a la izquierda y los tres bullets a la derecha funcionan como resumen ejecutivo. El lector sabe en segundos cuál es la historia. Sin datos crudos, sin gráficos innecesarios.',
+    'Comparar con el Lusitania y el Andrea Doria da contexto sin escala compleja. Solo el Titanic va en color: el resto es referencia, en gris. Los números grandes hablan solos.',
+    'Tres barras horizontales ordenadas. El color se reserva para el dato del titular (los hombres); el resto, en gris. El lema al pie refuerza el mensaje sin repetir el gráfico.',
+    'Un solo mensaje, un solo gráfico, un solo color de acento. El titular pregunta implícitamente; el gráfico responde. La nota al pie traduce el gráfico a una frase con el dato clave.',
+    'Las barras apiladas permiten comparar la distribución de clase entre grupos en una sola mirada. La caja de insight traduce el dato a lenguaje claro para quien no quiera interpretar el gráfico.',
+    'Tres columnas con la misma estructura facilitan la comparación directa. Las mini-barras de distribución explican el porqué en el mismo slide — no hace falta una diapositiva extra.'
+  ];
+  function show(){
+    document.querySelectorAll('.sl').forEach(s=>{s.style.display='none';s.classList.remove('active');});
+    const el=document.getElementById((mode==='good'?'g':'b')+ids[si]);
+    if(el){el.style.display='flex';el.classList.add('active');}
+    document.getElementById('counter').textContent=ids[si]==='P'?'Portada':ids[si]+' / 6';
+    document.getElementById('igood').style.display=mode==='good'?'':'none';
+    document.getElementById('ibad').style.display=mode==='bad'?'':'none';
+    if(mode==='good')document.getElementById('greason').textContent=gr[si];
+    const l=document.getElementById('mlabel');
+    l.textContent=mode==='good'?'Buena práctica':'Mala práctica';
+    l.className='ml '+mode;
+  }
+  function setMode(m){mode=m;document.querySelectorAll('.tb').forEach(b=>b.classList.remove('active'));document.querySelector('.tb.'+m).classList.add('active');show();}
+  function next(){if(si<ids.length-1){si++;show();}}
+  function prev(){if(si>0){si--;show();}}
+  document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')prev();if(e.key==='g')setMode('good');if(e.key==='b')setMode('bad');});
+  show();
+</script>
+</body>
+</html>
