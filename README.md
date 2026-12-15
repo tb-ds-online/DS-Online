@@ -19,12 +19,20 @@ El repositorio se divide en los siguientes módulos principales:
 5. Deep Learning
 6. Data Engineering
 
+Además, en la raíz encontraréis:
+
+- `Setup`: la puesta a punto del entorno de trabajo (`Setup/ds-ml` para el bloque de Machine Learning).
+- `Talleres`: talleres y masterclasses que no pertenecen a un sprint concreto.
+- `Team_Challenges`: los enunciados de los Team Challenges.
+- `Project_Break_I_EDA`: el enunciado del primer Project Break.
+- `Microcredenciales_UAM`: el material de las sesiones de la Universidad Autónoma de Madrid.
+
 ¡Comenzamos!
 
 **Comentarios y Aclaraciones**
 ---
 
-El repositorio se irá actualizando a medida que avancemos en el Bootcamp, incorporando los materiales de los diferentes módulos, agrupados en sprints y unidades.  
+El repositorio se irá actualizando a medida que avancemos en el Bootcamp, incorporando los materiales de los diferentes módulos, agrupados en sprints y temas.  
 
 Siguiendo esta filosofía, los sprints se abrirán de forma sincronizada con el Campus Virtual, según las fechas de apertura indicadas en el calendario del Bootcamp.
 
