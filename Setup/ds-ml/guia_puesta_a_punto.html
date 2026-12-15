@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bloque de ML · Puesta a punto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#FAF9F8;--panel:#FFFFFF;--ink:#121212;--muted:#5D5758;--line:#E3DEDD;--soft:#F2EEED;
+  --red:#E0202D;--red-soft:#FDE8EA;--on-red:#FFFFFF;--code:#17181C;--code-fg:#F2EFEE;--cover:#121212;--on-cover:#F5F2F1;
+  --kw:#FF7B85;--str:#F3C98B;--com:#8E9199;--fn:#8FCBFF;--ok:#14733F;--ok-soft:#E2F4EA;--bad:#B3261E;--bad-soft:#FBE7E5;--warn:#8A5A00;--warn-soft:#FBF0D5;
+  --display:"Archivo","Arial Black",system-ui,sans-serif;--body:"Source Sans 3",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#141315;--panel:#1E1C1F;--ink:#F4F1F0;--muted:#B3ACAD;--line:#353134;--soft:#28252A;
+  --red:#FF5A66;--red-soft:#3A1B20;--on-red:#121212;--code:#0E0E11;--cover:#0C0C0E;
+  --ok:#6BD79B;--ok-soft:#183126;--bad:#FF8A80;--bad-soft:#3A1E1C;--warn:#F0C566;--warn-soft:#352A12;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141315;--panel:#1E1C1F;--ink:#F4F1F0;--muted:#B3ACAD;--line:#353134;--soft:#28252A;
+  --red:#FF5A66;--red-soft:#3A1B20;--on-red:#121212;--code:#0E0E11;--cover:#0C0C0E;
+  --ok:#6BD79B;--ok-soft:#183126;--bad:#FF8A80;--bad-soft:#3A1E1C;--warn:#F0C566;--warn-soft:#352A12;color-scheme:dark}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body)}
+a{color:var(--red)}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+code{font-family:var(--mono);font-size:.86em}
+:not(pre)>code{background:var(--soft);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+
+/* barra superior */
+.bar{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar .in{max-width:1080px;margin:0 auto;padding:0 20px;height:56px;display:flex;align-items:center;gap:18px}
+.bar b{font:900 15px var(--display);letter-spacing:.02em;white-space:nowrap}
+.bar b span{color:var(--red)}
+.bar nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin-left:auto}
+.bar nav::-webkit-scrollbar{display:none}
+.bar nav a{color:var(--muted);text-decoration:none;font-weight:600;font-size:14px;padding:6px 10px;border-radius:6px;white-space:nowrap}
+.bar nav a:hover,.bar nav a.on{color:var(--ink);background:var(--soft)}
+.bar nav a.on{color:var(--red)}
+.theme{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;height:32px;padding:0 10px;font:600 13px var(--body);cursor:pointer;white-space:nowrap}
+.progress{height:3px;background:transparent}.progress i{display:block;height:100%;width:0;background:var(--red)}
+
+main{max-width:1080px;margin:0 auto;padding:0 20px 80px}
+
+/* portada */
+.hero{padding:72px 0 40px;border-bottom:1px solid var(--line)}
+.eyebrow{font:700 13px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--red);margin-bottom:12px}
+h1,h2,h3{font-family:var(--display);line-height:1.1;text-wrap:balance;margin:0 0 .45em}
+h1{font-size:clamp(44px,8vw,84px);font-weight:900;letter-spacing:-.02em}
+h2{font-size:clamp(28px,4vw,40px);font-weight:900;letter-spacing:-.01em}
+h3{font-size:20px;font-weight:700}
+.lead{font-size:21px;color:var(--muted);max-width:720px;margin:0 0 28px}
+.phases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.phases a{display:block;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--red);border-radius:10px;padding:14px 16px}
+.phases a:hover{border-color:var(--red)}
+.phases .k{font:900 13px var(--display);color:var(--red);letter-spacing:.06em}
+.phases .t{font:700 18px var(--display);margin:2px 0 4px}
+.phases .d{font-size:14px;color:var(--muted)}
+
+/* fases */
+.phase{padding:64px 0 8px}
+.divider{background:var(--cover);color:var(--on-cover);border-radius:14px;padding:34px 34px 30px;margin-bottom:28px;position:relative;overflow:hidden}
+.divider .num{font:900 15px var(--display);letter-spacing:.14em;color:var(--red);text-transform:uppercase}
+.divider h2{color:var(--on-cover);margin:6px 0 6px}
+.divider p{margin:0;color:#BDB6B7}
+.why{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);border-radius:10px;padding:16px 20px;margin:0 0 24px}
+.why h3{margin-bottom:6px;font-size:18px}
+.why p{margin:0}
+
+.step{display:grid;grid-template-columns:56px minmax(0,1fr);gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:0 0 16px}
+.step .n{width:56px;height:56px;border-radius:10px;background:var(--red);color:var(--on-red);display:grid;place-items:center;font:900 24px var(--display)}
+.step h3{margin:4px 0 6px}
+.step .sub{color:var(--muted);margin:0 0 12px}
+.step p{margin:0 0 12px}
+.step ol,.step ul{margin:0 0 12px;padding-left:22px}
+.step li{margin:3px 0}
+.step>div>*:last-child{margin-bottom:0}
+
+.note{border-radius:8px;padding:12px 16px;margin:12px 0;font-size:16px}
+.note.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+.note.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+.note.red{background:var(--red-soft);border-left:4px solid var(--red)}
+.note b{font-weight:700}
+
+/* código */
+.code{position:relative;background:var(--code);color:var(--code-fg);border-radius:9px;margin:10px 0 14px}
+.code pre{margin:0;padding:14px 16px;overflow-x:auto;font:400 14px/1.6 var(--mono);white-space:pre}
+.code .lbl{position:absolute;left:14px;top:-9px;background:var(--red);color:#fff;font:700 11px var(--body);letter-spacing:.06em;text-transform:uppercase;padding:1px 7px;border-radius:4px}
+.code.has-lbl pre{padding-top:20px}
+.copy{position:absolute;right:8px;top:8px;background:#2A2B31;color:#E6E3E2;border:1px solid #3A3B42;border-radius:6px;font:600 12px var(--body);padding:3px 9px;cursor:pointer;opacity:.85}
+.copy:hover{opacity:1}
+.com{color:var(--com)}.kw{color:var(--kw)}.str{color:var(--str)}.fn{color:var(--fn)}
+.conf{color:#FF9E9E}.inc{color:#9EE6B8}
+
+/* tablas */
+.tbl{overflow-x:auto;margin:10px 0 14px;border:1px solid var(--line);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:var(--panel)}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:700 13px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--soft)}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{background:var(--soft);border-radius:9px;padding:14px 16px}
+.card h4{margin:0 0 6px;font:700 15px var(--display)}
+.card ul{margin:0;padding-left:20px}
+.card.bad{background:var(--bad-soft)}.card.bad h4{color:var(--bad)}
+.card.good{background:var(--ok-soft)}.card.good h4{color:var(--ok)}
+.card.bad li,.card.good li{font-family:var(--mono);font-size:14px}
+
+.order{display:grid;gap:8px;margin:0 0 24px}
+.order div{display:grid;grid-template-columns:40px 170px minmax(0,1fr);gap:12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 14px}
+.order .i{font:900 20px var(--display);color:var(--red)}
+.order code{font-size:15px;font-weight:600}
+.order span{color:var(--muted);font-size:15px}
+
+/* checklist */
+.check{list-style:none;padding:0!important;margin:0}
+.check li{margin:0!important}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-radius:8px;cursor:pointer}
+.check label:hover{background:var(--soft)}
+.check input{accent-color:var(--red);width:18px;height:18px;margin-top:3px;flex:none}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+.checkmeta{display:flex;justify-content:space-between;align-items:center;margin:4px 0 8px;font-size:14px;color:var(--muted)}
+.checkmeta button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;font:600 13px var(--body);padding:4px 10px;cursor:pointer}
+
+.final{background:var(--cover);color:var(--on-cover);border-radius:14px;padding:36px;text-align:center;margin-top:48px}
+.final h2{color:var(--on-cover)}
+.final p{color:#BDB6B7;margin:0}
+
+@media (max-width:820px){
+  .phases{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .order div{grid-template-columns:32px minmax(0,1fr)}
+  .order span{grid-column:2}
+  .bar b{display:none}
+  .bar nav{margin-left:0}
+}
+@media (max-width:520px){
+  .step{grid-template-columns:minmax(0,1fr);padding:18px}
+  .step .n{width:44px;height:44px;font-size:20px}
+  .divider{padding:26px 22px}
+}
+@media print{
+  .bar,.copy,.theme,.checkmeta button{display:none}
+  body{background:#fff}
+  .step,.phase{break-inside:avoid-page}
+}
+
+/* pestañas por sistema operativo */
+.tabs{margin:8px 0 14px}
+.tablist{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.tablist button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:5px 14px;font:600 14px var(--body);cursor:pointer}
+.tablist button[aria-selected="true"]{background:var(--red);border-color:var(--red);color:var(--on-red)}
+.tabpanel>p{margin:6px 0 10px}
+.note:not(.ok):not(.warn):not(.red){background:var(--soft);border-left:4px solid var(--muted)}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="in">
+    <b>Bloque de ML <span>·</span> Puesta a punto</b>
+    <nav aria-label="Fases">
+      <a href="#fase1">1 · Ordenador</a>
+      <a href="#fase2">2 · Proyecto</a>
+      <a href="#fase3">3 · Databricks</a>
+      <a href="#fase4">4 · Ollama</a>
+      <a href="#fase5">5 · Comprobación</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="Cambiar tema">◐ Tema</button>
+  </div>
+  <div class="progress"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<section class="hero">
+  <div class="eyebrow">Data Science &amp; IA Online · Machine Learning</div>
+  <h1>Puesta a punto</h1>
+  <p class="lead">Todo lo que vais a usar en los casos prácticos y en los Team Challenges del bloque de Machine Learning, instalado y comprobado antes de empezar. Así las sesiones van de datos y modelos, no de instalaciones.</p>
+  <div class="phases">
+    <a href="#fase1"><div class="k">01</div><div class="t">Ordenador</div><div class="d">Memoria, disco y sistema</div></a>
+    <a href="#fase2"><div class="k">02</div><div class="t">Proyecto</div><div class="d">El entorno del curso con uv</div></a>
+    <a href="#fase3"><div class="k">03</div><div class="t">Databricks</div><div class="d">Vuestro workspace gratuito</div></a>
+    <a href="#fase4"><div class="k">04</div><div class="t">Ollama</div><div class="d">Un LLM en vuestro ordenador</div></a>
+  </div>
+  <div class="note red" style="margin-top:22px"><b>Cuándo:</b> las fases 1, 2 y 3, antes del <b>martes 26 de enero</b>. La fase 4 podéis dejarla para antes del <b>lunes 22 de febrero</b>, pero si tenéis un rato en vacaciones, mejor hacerlo todo de una vez.</div>
+</section>
+
+<!-- FASE 1 -->
+<section class="phase" id="fase1">
+  <div class="divider">
+    <div class="num">Fase 01</div>
+    <h2>Vuestro ordenador</h2>
+    <p>Dos minutos para saber si vais a tener algún problema antes de instalar nada.</p>
+  </div>
+
+  <div class="step"><div class="n">1</div><div>
+    <h3>Comprobad memoria y disco</h3>
+    <p class="sub">Lo que más pide es el modelo de lenguaje en local (fase 4).</p>
+    <div class="tbl"><table>
+      <tr><th>Recurso</th><th>Mínimo</th><th>Recomendable</th></tr>
+      <tr><td>Memoria RAM</td><td>8 GB</td><td>16 GB</td></tr>
+      <tr><td>Disco libre</td><td>10 GB</td><td>15 GB o más</td></tr>
+    </table></div>
+    <p>Dónde mirarlo: en Windows, <b>Configuración → Sistema → Información</b>; en macOS, <b>Menú Apple → Acerca de este Mac</b>; en Linux, <code>free -h</code> y <code>df -h</code>.</p>
+    <div class="note warn"><b>Con 8 GB de RAM</b> funciona, pero cerrad el navegador y otras aplicaciones pesadas cuando uséis el modelo en local. <b>Con menos de 8 GB</b>, avisadnos antes de la fase 4 y buscamos una alternativa.</div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div>
+    <h3>¿Windows en un portátil ARM?</h3>
+    <p class="sub">Algunos portátiles nuevos con Windows llevan procesador ARM (Snapdragon).</p>
+    <p>Si es vuestro caso, decídnoslo: algunas librerías del bloque (LightGBM, PyArrow, PyTorch) no publican todavía versiones para Windows ARM con Python 3.14. En Windows con Intel o AMD, en macOS y en Linux no hay problema.</p>
+  </div></div>
+</section>
+
+<!-- FASE 2 -->
+<section class="phase" id="fase2">
+  <div class="divider">
+    <div class="num">Fase 02</div>
+    <h2>El proyecto del curso</h2>
+    <p>Un único proyecto de uv con todas las librerías del bloque, en las mismas versiones para todo el grupo.</p>
+  </div>
+
+  <div class="why">
+    <h3>Por qué un proyecto y no un <code>pip install</code> suelto</h3>
+    <p>El archivo <code>uv.lock</code> fija la versión exacta de cada librería. Si a una persona le funciona, os funciona a todos, y cuando algo falle sabremos que no es por una versión distinta. Es lo que visteis en el taller de entornos virtuales, ahora con un proyecto de verdad.</p>
+  </div>
+
+  <div class="step"><div class="n">1</div><div>
+    <h3>Actualizad uv</h3>
+    <p class="sub">Ya lo tenéis instalado desde el Sprint 04.</p>
+    <div class="code"><pre>uv self update
+uv --version</pre></div>
+    <p>Si os dice que no encuentra <code>uv</code>, instaladlo de nuevo:</p>
+    <div class="tabs" data-tabs>
+      <div class="tablist" role="tablist">
+        <button role="tab" aria-selected="true" data-os="win">Windows</button>
+        <button role="tab" aria-selected="false" data-os="mac">macOS</button>
+        <button role="tab" aria-selected="false" data-os="lin">Linux</button>
+      </div>
+      <div class="tabpanel" data-os="win"><div class="code has-lbl"><span class="lbl">PowerShell</span><pre>powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"</pre></div></div>
+      <div class="tabpanel" data-os="mac" hidden><div class="code has-lbl"><span class="lbl">Terminal</span><pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre></div></div>
+      <div class="tabpanel" data-os="lin" hidden><div class="code has-lbl"><span class="lbl">Terminal</span><pre>curl -LsSf https://astral.sh/uv/install.sh | sh</pre></div></div>
+    </div>
+    <p>Después cerrad la terminal y abrid una nueva.</p>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div>
+    <h3>Copiad la carpeta <code>ds-ml</code> e instalad el entorno</h3>
+    <p class="sub">Está en el repositorio del curso, en <code>Setup/ds-ml</code>. Haced <code>git pull</code> y copiadla fuera del repositorio, donde guardéis vuestros proyectos: así no se mezcla vuestro trabajo con el material del curso.</p>
+    <div class="code"><pre><span class="kw">cd</span> ruta/a/ds-ml
+uv sync</pre></div>
+    <p><code>uv sync</code> lee <code>pyproject.toml</code> y <code>uv.lock</code>, descarga Python 3.14 si no lo tenéis y crea la carpeta <code>.venv</code> con todo dentro. La primera vez tarda unos minutos y ocupa algo menos de 2 GB.</p>
+    <p>Lo que se instala:</p>
+    <div class="tbl"><table>
+      <tr><th>Para qué</th><th>Librerías</th></tr>
+      <tr><td>Datos</td><td><code>pandas</code>, <code>polars</code>, <code>duckdb</code></td></tr>
+      <tr><td>Modelos</td><td><code>scikit-learn</code>, <code>xgboost</code>, <code>lightgbm</code>, <code>imbalanced-learn</code>, <code>hyperopt</code></td></tr>
+      <tr><td>Seguimiento de experimentos</td><td><code>mlflow</code></td></tr>
+      <tr><td>Calidad y transformación de datos</td><td><code>great-expectations</code>, <code>dbt-core</code> + <code>dbt-duckdb</code></td></tr>
+      <tr><td>Gráficos y notebooks</td><td><code>matplotlib</code>, <code>seaborn</code>, <code>ipykernel</code></td></tr>
+    </table></div>
+    <div class="note warn"><b>No hagáis <code>pip install dbt</code>.</b> Desde septiembre de 2026 ese nombre instala dbt v2, que es otro motor. En el curso usamos <code>dbt-core</code> con <code>dbt-duckdb</code>, que ya va en el proyecto.</div>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div>
+    <h3>Comprobad que todo funciona</h3>
+    <div class="code"><pre>uv run python comprobar_entorno.py</pre></div>
+    <p>Tenéis que ver seis líneas con <code>OK</code> y al final <code>Todo listo.</code> Si alguna sale con <code>FALLA</code>, mirad la tabla de la fase 5.</p>
+  </div></div>
+
+  <div class="step"><div class="n">4</div><div>
+    <h3>Usad este entorno en VS Code</h3>
+    <p>Abrid la carpeta <code>ds-ml</code> en VS Code. En un notebook, pulsad <b>Select Kernel</b> (arriba a la derecha) y elegid el Python de <code>.venv</code>. Desde la terminal, cualquier script se lanza con <code>uv run python archivo.py</code>.</p>
+    <p>Si en algún caso práctico hace falta otra librería, se añade con <code>uv add nombre</code>, nunca con <code>pip</code>.</p>
+  </div></div>
+</section>
+
+<!-- FASE 3 -->
+<section class="phase" id="fase3">
+  <div class="divider">
+    <div class="num">Fase 03</div>
+    <h2>Databricks Free Edition</h2>
+    <p>Un workspace de Databricks gratuito y sin fecha de caducidad. Lo usaremos para PySpark y para orquestar procesos.</p>
+  </div>
+
+  <div class="why">
+    <h3>Por qué Databricks</h3>
+    <p>Es una de las plataformas de datos más usadas en empresa, y PySpark aparece en casi todas las ofertas de Data Engineer. La versión gratuita os da el mismo entorno de trabajo, con límites de uso diarios.</p>
+  </div>
+
+  <div class="step"><div class="n">1</div><div>
+    <h3>Cread la cuenta</h3>
+    <ol>
+      <li>Entrad en la <a href="https://login.databricks.com/?intent=CE_SIGN_UP" target="_blank" rel="noopener">página de registro de Databricks Free Edition</a>.</li>
+      <li>Registraos con vuestro <b>correo personal</b> (o con Google o Microsoft). No hace falta tarjeta.</li>
+      <li>Databricks os crea un workspace al momento. Guardad la dirección en marcadores.</li>
+    </ol>
+    <div class="note warn"><b>Ojo con la Free Trial:</b> en la web también aparece una prueba de 14 días con créditos. No es esa. Tiene que poner <b>Free Edition</b>.</div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div>
+    <h3>Importad y ejecutad el notebook de comprobación</h3>
+    <ol>
+      <li>En el menú de la izquierda, <b>Workspace</b> → vuestra carpeta de usuario.</li>
+      <li>Botón <b>⋮</b> o <b>Create</b> → <b>Import</b>, y subid <code>comprobar_databricks.ipynb</code> (está en la carpeta <code>ds-ml</code>).</li>
+      <li>Abridlo, conectadlo a <b>Serverless</b> y pulsad <b>Run all</b>.</li>
+    </ol>
+    <p>La última celda tiene que mostrar <code>Todo listo en Databricks.</code></p>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div>
+    <h3>Tres límites que conviene conocer</h3>
+    <ul>
+      <li><b>Uso diario limitado.</b> Si os pasáis, el workspace se para hasta el día siguiente. No se pierde nada.</li>
+      <li><b>Internet restringido.</b> Desde los notebooks solo se puede acceder a algunos dominios de confianza, así que puede que una API externa no responda desde ahí.</li>
+      <li><b>Uso no comercial.</b> Es para aprender y para proyectos personales.</li>
+    </ul>
+  </div></div>
+</section>
+
+<!-- FASE 4 -->
+<section class="phase" id="fase4">
+  <div class="divider">
+    <div class="num">Fase 04 · antes del 22 de febrero</div>
+    <h2>Ollama: un LLM en vuestro ordenador</h2>
+    <p>Para usar modelos de lenguaje dentro de un proyecto de datos sin pagar ninguna API.</p>
+  </div>
+
+  <div class="why">
+    <h3>Por qué en local</h3>
+    <p>Con Ollama el modelo corre en vuestro ordenador: no hay coste por consulta, no hace falta cuenta y los datos no salen de vuestra máquina. A cambio, el modelo es pequeño y más lento que los de pago. Para lo que vamos a hacer (describir segmentos de clientes y responder preguntas sobre documentación) es suficiente.</p>
+  </div>
+
+  <div class="step"><div class="n">1</div><div>
+    <h3>Instalad Ollama</h3>
+    <div class="tabs" data-tabs>
+      <div class="tablist" role="tablist">
+        <button role="tab" aria-selected="true" data-os="win">Windows</button>
+        <button role="tab" aria-selected="false" data-os="mac">macOS</button>
+        <button role="tab" aria-selected="false" data-os="lin">Linux</button>
+      </div>
+      <div class="tabpanel" data-os="win"><p>Descargad el instalador desde <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a> y ejecutadlo. Ollama se queda abierto en la bandeja del sistema.</p></div>
+      <div class="tabpanel" data-os="mac" hidden><p>Descargad la aplicación desde <a href="https://ollama.com/download" target="_blank" rel="noopener">ollama.com/download</a>, movedla a Aplicaciones y abridla. Aparece un icono en la barra de menús.</p></div>
+      <div class="tabpanel" data-os="lin" hidden><div class="code has-lbl"><span class="lbl">Terminal</span><pre>curl -fsSL https://ollama.com/install.sh | sh</pre></div><p>Si el servicio no arranca solo, lanzadlo con <code>ollama serve</code> en otra terminal.</p></div>
+    </div>
+    <div class="code"><pre>ollama --version</pre></div>
+  </div></div>
+
+  <div class="step"><div class="n">2</div><div>
+    <h3>Descargad los dos modelos</h3>
+    <div class="code"><pre>ollama pull llama3.2:3b
+ollama pull nomic-embed-text</pre></div>
+    <p><code>llama3.2:3b</code> es el modelo que genera texto (unos 2 GB). <code>nomic-embed-text</code> convierte texto en vectores, los embeddings (unos 300 MB). Probad el primero:</p>
+    <div class="code"><pre>ollama run llama3.2:3b <span class="str">"Explica en una frase qué es un embedding"</span></pre></div>
+  </div></div>
+
+  <div class="step"><div class="n">3</div><div>
+    <h3>Añadid las librerías de IA generativa al proyecto</h3>
+    <div class="code"><pre><span class="kw">cd</span> ruta/a/ds-ml
+uv sync --group genai
+uv run python comprobar_genai.py</pre></div>
+    <p>Instala LangChain, el conector de Ollama y <code>sentence-transformers</code>. Tienen que salir cuatro líneas con <code>OK</code>.</p>
+    <div class="note warn"><b>En Linux</b> este paso descarga PyTorch con soporte para GPU y ocupa varios GB más que en Windows o macOS. Si vais justos de disco, avisadnos.</div>
+  </div></div>
+
+  <div class="note"><b>Más adelante (Sprint 16):</b> instalaremos Docker. No hace falta todavía. En Windows necesitará WSL 2, así que si queréis adelantar, podéis ir activándolo.</div>
+</section>
+
+<!-- FASE 5 -->
+<section class="phase" id="fase5">
+  <div class="divider">
+    <div class="num">Fase 05</div>
+    <h2>Comprobación final</h2>
+    <p>Marcad cada paso al terminarlo. Se queda guardado en este navegador.</p>
+  </div>
+
+  <div class="checkmeta"><span id="checkcount"></span><button type="button" id="checkreset">Desmarcar todo</button></div>
+  <ul class="check" id="checklist">
+    <li><label><input type="checkbox"><span>Tengo al menos 8 GB de RAM y 10 GB libres en disco</span></label></li>
+    <li><label><input type="checkbox"><span><code>uv self update</code> sin errores</span></label></li>
+    <li><label><input type="checkbox"><span><code>uv sync</code> en la carpeta <code>ds-ml</code></span></label></li>
+    <li><label><input type="checkbox"><span><code>comprobar_entorno.py</code> termina en «Todo listo.»</span></label></li>
+    <li><label><input type="checkbox"><span>VS Code usa el Python de <code>.venv</code> en los notebooks</span></label></li>
+    <li><label><input type="checkbox"><span>Cuenta de Databricks <b>Free Edition</b> creada</span></label></li>
+    <li><label><input type="checkbox"><span><code>comprobar_databricks.ipynb</code> termina en «Todo listo en Databricks.»</span></label></li>
+    <li><label><input type="checkbox"><span>Ollama instalado y <code>ollama --version</code> responde</span></label></li>
+    <li><label><input type="checkbox"><span>Modelos <code>llama3.2:3b</code> y <code>nomic-embed-text</code> descargados</span></label></li>
+    <li><label><input type="checkbox"><span><code>comprobar_genai.py</code> termina en «Todo listo.»</span></label></li>
+  </ul>
+
+  <h3 style="margin-top:36px">Si algo falla</h3>
+  <div class="tbl"><table>
+    <tr><th>Mensaje o síntoma</th><th>Qué hacer</th></tr>
+    <tr><td><code>uv</code> no se reconoce como comando</td><td>Cerrad la terminal y abrid otra. Si sigue igual, reinstalad uv (fase 2, paso 1).</td></tr>
+    <tr><td><code>uv sync</code> no encuentra Python 3.14</td><td><code>uv python install 3.14</code> y repetid <code>uv sync</code>.</td></tr>
+    <tr><td><code>FALLA</code> en una librería concreta</td><td>Ejecutad <code>uv sync</code> otra vez. Si persiste, mandadnos la línea completa del error.</td></tr>
+    <tr><td><code>Failed to connect to Ollama</code></td><td>Ollama no está abierto. En Windows y macOS, abrid la aplicación; en Linux, <code>ollama serve</code>.</td></tr>
+    <tr><td><code>falta descargar: ...</code></td><td>Ejecutad el <code>ollama pull</code> del modelo que indique.</td></tr>
+    <tr><td>El modelo responde muy despacio</td><td>Cerrad otras aplicaciones. Con 8 GB de RAM es normal que tarde unos segundos.</td></tr>
+    <tr><td>Databricks dice que habéis superado la cuota</td><td>Esperad al día siguiente; se restablece solo.</td></tr>
+    <tr><td>Databricks no deja importar el notebook</td><td>Comprobad que estáis en vuestra carpeta de usuario dentro de <b>Workspace</b>.</td></tr>
+  </table></div>
+
+  <div class="final">
+    <h2>Listo para el bloque de ML</h2>
+    <p>Si algo no funciona, escribidnos con una captura del error. Mejor resolverlo antes del 26 de enero que en mitad de un caso práctico.</p>
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  var KEY='ds-setup-ml-';
+  function get(k){try{return localStorage.getItem(KEY+k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem(KEY+k,v)}catch(e){}}
+
+  // tema
+  var root=document.documentElement, t=get('theme');
+  if(t) root.setAttribute('data-theme',t);
+  document.getElementById('theme').addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nx=cur==='dark'?'light':'dark'; root.setAttribute('data-theme',nx); set('theme',nx);
+  });
+
+  // copiar código
+  document.querySelectorAll('.code').forEach(function(box){
+    var b=document.createElement('button'); b.className='copy'; b.type='button'; b.textContent='Copiar';
+    b.addEventListener('click',function(){
+      var txt=box.querySelector('pre').innerText;
+      var done=function(){b.textContent='Copiado';setTimeout(function(){b.textContent='Copiar'},1400)};
+      if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,fallback)}else fallback();
+      function fallback(){var ta=document.createElement('textarea');ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();done()}
+    });
+    box.appendChild(b);
+  });
+
+  // checklist
+  var boxes=[].slice.call(document.querySelectorAll('#checklist input'));
+  var saved=(get('check')||'').split('');
+  function count(){var n=boxes.filter(function(x){return x.checked}).length;document.getElementById('checkcount').textContent=n+' de '+boxes.length+(n===boxes.length?' · ¡listo!':'');}
+  boxes.forEach(function(x,i){x.checked=saved[i]==='1';x.addEventListener('change',function(){set('check',boxes.map(function(y){return y.checked?'1':'0'}).join(''));count()})});
+  document.getElementById('checkreset').addEventListener('click',function(){boxes.forEach(function(x){x.checked=false});set('check','');count()});
+  count();
+
+  // progreso y fase activa
+  var prog=document.getElementById('prog'), links=[].slice.call(document.querySelectorAll('.bar nav a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function onScroll(){
+    var h=document.documentElement; var p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+    prog.style.width=(Math.min(1,Math.max(0,p))*100)+'%';
+    var cur=-1; secs.forEach(function(s,i){if(s.getBoundingClientRect().top<120)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('on',i===cur)});
+  }
+  addEventListener('scroll',onScroll,{passive:true}); onScroll();
+})();
+
+(function(){
+  function get(k){try{return localStorage.getItem('ds-setup-ml-'+k)}catch(e){return null}}
+  function set(k,v){try{localStorage.setItem('ds-setup-ml-'+k,v)}catch(e){}}
+  var ua=navigator.userAgent||'';
+  var guess=/Windows/i.test(ua)?'win':/Mac/i.test(ua)?'mac':/Linux|X11/i.test(ua)?'lin':'win';
+  function show(os){
+    document.querySelectorAll('[data-tabs]').forEach(function(t){
+      t.querySelectorAll('[role="tab"]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.os===os?'true':'false')});
+      t.querySelectorAll('.tabpanel').forEach(function(p){p.hidden=p.dataset.os!==os});
+    });
+  }
+  document.querySelectorAll('[data-tabs] [role="tab"]').forEach(function(b){
+    b.addEventListener('click',function(){show(b.dataset.os);set('os',b.dataset.os)});
+  });
+  show(get('os')||guess);
+})();
+</script>
+</body>
+</html>
