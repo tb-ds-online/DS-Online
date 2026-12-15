@@ -209,3 +209,9 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Bloque de ML: MLflow y dbt
+mlruns/
+mlflow.db
+logs/
+dbt_packages/
