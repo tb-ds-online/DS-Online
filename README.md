@@ -21,7 +21,6 @@ El repositorio se divide en los siguientes módulos principales:
 
 Además, en la raíz encontraréis:
 
-- `Setup`: la puesta a punto del entorno de trabajo (`Setup/ds-ml` para el bloque de Machine Learning).
 - `Talleres`: talleres y masterclasses que no pertenecen a un sprint concreto.
 - `Team_Challenges`: los enunciados de los Team Challenges.
 - `Project_Break_I_EDA`: el enunciado del primer Project Break.
