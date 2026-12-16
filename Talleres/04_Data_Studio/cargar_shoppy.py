@@ -81,7 +81,7 @@ def main(proyecto):
         marca = "ok" if fila.filas == fila.esperadas else "REVISAR"
         bien &= fila.filas == fila.esperadas
         print(f"  {fila.tabla:12} {fila.filas:>6} / {fila.esperadas:<6} {marca}")
-    print("\nTodo listo para el jueves." if bien else "\nAlguna tabla no cuadra: volved a ejecutar el script.")
+    print("\nTodo listo antes de la sesión." if bien else "\nAlguna tabla no cuadra: volved a ejecutar el script.")
 
 
 if __name__ == "__main__":
