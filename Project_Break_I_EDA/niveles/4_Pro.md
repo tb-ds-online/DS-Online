@@ -1,4 +1,5 @@
 # 04 -  Nivel PRO 
+
 En una empresa es lo habitual: dos informes dan cifras distintas de lo mismo y alguien tiene que explicar por qué. Aquí ese alguien sois vosotros. Además, el proceso tiene que poder repetirse el mes que viene sin hacerlo a mano.
 
 ## Para quién
@@ -16,7 +17,7 @@ Todo lo de difícil y, además:
 1. **Las dos cifras, enfrentadas.** Cuánto se diferencian y si esa diferencia es estable o cambia con el tiempo, la zona o el grupo.
 2. **El porqué.** Buscad en la metodología de cada fuente: a quién cuentan, cuándo y cómo. Demostrad con datos al menos una de las causas.
 3. **Dos definiciones de vuestra métrica** y qué cambia en la conclusión según cuál se use. Elegid una y defendedla.
-4. **Un script `actualizar.py`** que descarga los datos, los guarda en `data/raw/` con la fecha en el nombre, ejecuta las comprobaciones y actualiza la base de datos. Si una comprobación falla, se detiene y lo dice.
+4. **Un script `src/eda/actualizar.py`**, que se lanza con `uv run python -m eda.actualizar`. Descarga los datos, los guarda en `data/raw/` con la fecha en el nombre, ejecuta las comprobaciones y actualiza la base de datos. Si una comprobación falla, se detiene y lo dice.
 5. **Prueba de que se puede repetir:** ejecutadlo dos veces seguidas. No puede duplicar filas.
 6. **Los datos en BigQuery**, en el Sandbox, como en el TC de SQL: las tablas cargadas y una vista que enfrente las dos cifras. Antes de ejecutar una consulta, mirad cuántos MB va a leer.
 7. **El dashboard, conectado a esa vista**, con un selector para ver la métrica según cada definición.
