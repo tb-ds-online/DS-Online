@@ -4,7 +4,7 @@ En una empresa es lo habitual: dos informes dan cifras distintas de lo mismo y a
 
 ## Para quién
 
-Para grupos que van sobrados con el nivel difícil. Lo complicado aquí es el criterio, no la cantidad de código.
+Para grupos que van sobrados con el nivel avanzado. Lo complicado aquí es el criterio, no la cantidad de código.
 
 ## De dónde salen los datos
 
@@ -12,7 +12,7 @@ De **dos fuentes que miden lo mismo, o casi, y no coinciden**. Al menos una lleg
 
 ## Qué se añade
 
-Todo lo de difícil y, además:
+Todo lo de avanzado y, además:
 
 1. **Las dos cifras, enfrentadas.** Cuánto se diferencian y si esa diferencia es estable o cambia con el tiempo, la zona o el grupo.
 2. **El porqué.** Buscad en la metodología de cada fuente: a quién cuentan, cuándo y cómo. Demostrad con datos al menos una de las causas.
