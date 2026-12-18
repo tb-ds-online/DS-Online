@@ -12,11 +12,11 @@ De una web o de una API pública. Apuntad a un mínimo de unas 500 filas y 6 col
 
 ## Qué se añade
 
-1. **Un notebook `00_obtencion.ipynb`** que consigue los datos y los guarda en `data/raw/` **tal como llegan**: el JSON o el HTML sin tocar, o una tabla sin limpiar si son muchas páginas.
+1. **Un notebook `notebooks/00_obtencion.ipynb`** que consigue los datos y los guarda en `data/raw/` **tal como llegan**: el JSON o el HTML sin tocar, o una tabla sin limpiar si son muchas páginas.
 2. **La fecha y la hora de la descarga** en la ficha del dato. Mañana esa web puede decir otra cosa.
 3. **`01_limpieza.ipynb` lee de `data/raw/`**, nunca de internet. Así el proyecto se puede ejecutar aunque la web cambie o se caiga.
 
-4. **Una función en `funciones.py`** para la descarga, con `try/except`: si una petición falla, lo dice y sigue con la siguiente.
+4. **Una función en `src/eda/funciones.py`** para la descarga, con `try/except`: si una petición falla, lo dice y sigue con la siguiente.
 5. **Los datos limpios, también en SQLite**, en `data/processed/datos.db`. Responded al menos una hipótesis con SQL (`WHERE`, `GROUP BY`) y comprobad que sale lo mismo que en pandas.
 6. **Los tres tipos de pareja del Sprint 07**, cada uno con su gráfico y su test:
 
@@ -41,9 +41,10 @@ Probad con una petición pequeña, guardad la respuesta y solo después pedid el
 
 ```python
 import json
-from pathlib import Path
 
 import requests
+
+from eda.rutas import RAW
 
 URL = "https://archive-api.open-meteo.com/v1/archive"
 parametros = {
@@ -58,7 +59,7 @@ parametros = {
 respuesta = requests.get(URL, params=parametros, timeout=30)
 respuesta.raise_for_status()  # si algo ha ido mal, se para aquí
 
-Path("data/raw/tiempo_madrid.json").write_text(
+(RAW / "tiempo_madrid.json").write_text(
     json.dumps(respuesta.json(), ensure_ascii=False), encoding="utf-8"
 )
 ```
@@ -73,7 +74,7 @@ Path("data/raw/tiempo_madrid.json").write_text(
 
 ## Las claves, fuera del repositorio
 
-Si la API pide una clave, guardadla en un fichero `.env`. El `.gitignore` de la plantilla ya evita que se suba.
+Si la API pide una clave, guardadla en un fichero `.env`, en la raíz del proyecto. El `.gitignore` de la plantilla ya evita que se suba.
 
 ```bash
 uv add python-dotenv
@@ -84,7 +85,9 @@ import os
 
 from dotenv import load_dotenv
 
-load_dotenv()
+from eda.rutas import RAIZ
+
+load_dotenv(RAIZ / ".env")
 clave = os.environ["MI_CLAVE"]
 ```
 
