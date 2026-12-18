@@ -1,4 +1,4 @@
-# 02 - Nivel Medio
+# 02 - Nivel Intermedio
 
 El EDA base, pero el dataset no existe hasta que lo construís, con **web scraping** o con una **API**.
 

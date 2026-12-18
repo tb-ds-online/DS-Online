@@ -1,4 +1,4 @@
-# 03 - Nivel Difícil
+# 03 - Nivel Avanzado
 
 La pregunta ya no se responde con una sola tabla. Juntáis **dos fuentes o más**, al menos una con scraping o API, las guardáis en una base de datos y hacéis parte del análisis con SQL.
 
@@ -12,7 +12,7 @@ De dos sitios distintos que comparten algo por lo que unirlos: una fecha, un có
 
 ## Qué se añade
 
-Todo lo de medio y, además:
+Todo lo de intermedio y, además:
 
 1. **Una base de datos** en `data/processed/`, en SQLite, con una tabla por fuente, sus claves y sus tipos. El esquema va en `sql/01_esquema.sql`. Si preferís DuckDB, adelante.
 2. **La unión, en SQL,** en `sql/02_union.sql`. Explicad qué tipo de `JOIN` usáis y por qué.
