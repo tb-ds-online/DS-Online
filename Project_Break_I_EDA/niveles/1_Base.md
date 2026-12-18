@@ -1,10 +1,10 @@
-# 01 - Nivel Fácil
+# 01 - Nivel Base
 
-Alguien ha recogido los datos por vosotros. Vuestro trabajo es entenderlos, limpiarlos y sacar una conclusión que se sostenga. Es la base de los cuatro niveles.
+Alguien ha recogido los datos por vosotros. Vuestro trabajo es entenderlos, limpiarlos y sacar una conclusión que se sostenga. Es el EDA completo, y los otros tres niveles parten de él y le suman extras.
 
 ## Para quién
 
-Para quien todavía va despacio con pandas o quiere centrarse en analizar bien, sin pelearse con la obtención de datos.
+Para quien quiere centrarse en analizar bien, sin pelearse con la obtención de datos. También para quien todavía va despacio con pandas.
 
 ## De dónde salen los datos
 
