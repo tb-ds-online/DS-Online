@@ -1,6 +1,6 @@
 # 02 - Nivel Medio
 
-El mismo EDA que en fácil, pero el dataset no existe hasta que lo construís, con **web scraping** o con una **API**.
+El EDA base, pero el dataset no existe hasta que lo construís, con **web scraping** o con una **API**.
 
 ## Para quién
 
@@ -103,6 +103,6 @@ Si una clave acaba en un commit, borrarla del fichero no basta: sigue en el hist
 
 ## Dónde se suele fallar
 
-* Dejar la obtención para el final. **Si el 13 de enero no tenéis datos guardados, pasad a fácil.**
+* Dejar la obtención para el final. **Si el 13 de enero no tenéis datos guardados, pasad al nivel base.**
 * Volver a pedir los datos en cada ejecución.
 * No comprobar cuántas filas han llegado: muchas API devuelven solo la primera página.
